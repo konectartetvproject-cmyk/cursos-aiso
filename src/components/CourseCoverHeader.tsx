@@ -168,17 +168,12 @@ export default function CourseCoverHeader({ course, onViewFlyer }: CourseCoverHe
 
   // 2. CURSO DE ORATORIA EN CARACAS Y VALENCIA - Luminous Sky/Royal Blue & Gold Ribbon Cover
   if (course.id === 'caracas-oratoria' || course.id === 'valencia-oratoria') {
-    const isSaturdayVariant =
-      course.id === 'caracas-oratoria' &&
-      (course.startDate.toLowerCase().includes('sábado') ||
-        course.startDate.toLowerCase().includes('sabado'));
-    const turnBadge = isSaturdayVariant ? 'Vespertino' : 'Matutino';
-    const dayPrefix = isSaturdayVariant ? 'Los Sábados · Inicia:' : 'Los Jueves · Inicia:';
-    const startDateDisplay = isSaturdayVariant ? '28 de Noviembre' : '26 de Noviembre';
-    const turnFooter = isSaturdayVariant
-      ? 'Turno Vespertino · 14 Horas Académicas'
-      : 'Turno Matutino · 14 Horas Académicas';
-    const scheduleDisplay = isSaturdayVariant ? '2:00 P.M. a 6:00 P.M.' : '9:30 A.M. a 1:00 P.M.';
+    const isCaracas = course.id === 'caracas-oratoria';
+    const turnBadge = 'Matutino';
+    const dayPrefix = isCaracas ? 'Martes y Jueves · Inicia:' : 'Los Jueves · Inicia:';
+    const startDateDisplay = isCaracas ? 'Martes 08 de Diciembre' : '26 de Noviembre';
+    const turnFooter = 'Turno Matutino · 14 Horas Académicas';
+    const scheduleDisplay = '9:30 A.M. a 1:00 P.M.';
 
     return (
       <div className="relative overflow-hidden bg-gradient-to-br from-sky-50 via-white to-blue-50/80 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/50 text-slate-900 dark:text-white p-6 sm:p-7 border-b border-blue-200/80 dark:border-slate-800 select-none">
