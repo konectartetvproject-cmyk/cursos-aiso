@@ -88,7 +88,7 @@
       }
     </script>
 
-    <!-- Meta Pixel Code (Dataset ID: 1477529244259900) -->
+    <!-- Meta Pixel Code (Dataset ID: 1477529244259900) with Advanced Matching & fbc/fbp Capture -->
     <script>
       !function(f,b,e,v,n,t,s)
       {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
@@ -98,11 +98,45 @@
       t.src=v;s=b.getElementsByTagName(e)[0];
       s.parentNode.insertBefore(t,s)}(window, document,'script',
       'https://connect.facebook.net/en_US/fbevents.js');
-      fbq('init', '1477529244259900');
-      fbq('track', 'PageView');
+
+      (function () {
+        var vKey = 'aiso_unique_visitor_id_v1';
+        var visitorId = localStorage.getItem(vKey);
+        if (!visitorId) {
+          visitorId = 'vis_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
+          localStorage.setItem(vKey, visitorId);
+        }
+
+        // Capture fbclid from URL and persist standard Meta _fbc identifier
+        try {
+          var urlParams = new URLSearchParams(window.location.search);
+          var fbclid = urlParams.get('fbclid');
+          if (fbclid) {
+            var fbcVal = 'fb.1.' + Date.now() + '.' + fbclid;
+            localStorage.setItem('aiso_meta_fbc_v1', fbcVal);
+            document.cookie = '_fbc=' + fbcVal + '; path=/; max-age=7776000; SameSite=Lax';
+          }
+        } catch (e) {}
+
+        // Load persisted Advanced Matching user parameters if available
+        var advMatch = { country: 've', ct: 'caracas', external_id: visitorId };
+        try {
+          var savedUser = JSON.parse(localStorage.getItem('aiso_meta_user_data_v1') || '{}');
+          if (savedUser && typeof savedUser === 'object') {
+            if (savedUser.em) advMatch.em = savedUser.em;
+            if (savedUser.ph) advMatch.ph = savedUser.ph;
+            if (savedUser.fn) advMatch.fn = savedUser.fn;
+            if (savedUser.ln) advMatch.ln = savedUser.ln;
+            if (savedUser.ct) advMatch.ct = savedUser.ct;
+          }
+        } catch (e) {}
+
+        fbq('init', '1477529244259900', advMatch);
+        fbq('track', 'PageView');
+      })();
     </script>
 
-    <!-- Instant Pre-Hydration Visit Tracker (captures visits in <10ms before React bundle loads) -->
+    <!-- Instant Pre-Hydration Visit Tracker + Deduplicated Meta Pixel & CAPI ViewContent -->
     <script>
       (function () {
         try {
@@ -153,15 +187,72 @@
             'students-ia': 'Portal de Estudiantes (Campus IA)'
           };
 
+          var COURSE_CATALOG = {
+            'oratoria-caracas': {
+              content_ids: ['caracas-oratoria'],
+              content_name: 'Curso de Oratoria en Caracas · C.C. Millennium Mall (Inicia Martes 08 de Diciembre)',
+              content_category: 'oratoria-caracas',
+              content_type: 'product',
+              value: 100,
+              currency: 'USD',
+              sede: 'C.C. Millennium Mall, Caracas',
+              horario: 'Martes y Jueves de 9:30 a.m. a 1:00 p.m.'
+            },
+            'ia-only': {
+              content_ids: ['caracas-ia'],
+              content_name: 'Curso Práctico: Inteligencia Artificial Aplicada (Caracas)',
+              content_category: 'ia-only',
+              content_type: 'product',
+              value: 100,
+              currency: 'USD'
+            },
+            'oratoria-valencia': {
+              content_ids: ['valencia-oratoria'],
+              content_name: 'Curso de Oratoria en Valencia · Urb. La Viña',
+              content_category: 'oratoria-valencia',
+              content_type: 'product',
+              value: 60,
+              currency: 'USD'
+            },
+            'atencion-only': {
+              content_ids: ['caracas-atencion', 'valencia-atencion'],
+              content_name: 'Curso de Atención al Cliente de Alto Impacto',
+              content_category: 'atencion-only',
+              content_type: 'product',
+              value: 45,
+              currency: 'USD'
+            },
+            'etiqueta-only': {
+              content_ids: ['barinas-etiqueta'],
+              content_name: 'Clase de Introducción a la Etiqueta y al Protocolo (Barinas)',
+              content_category: 'etiqueta-only',
+              content_type: 'product',
+              value: 25,
+              currency: 'USD'
+            }
+          };
+
           var vKey = 'aiso_unique_visitor_id_v1';
-          var visitorId = localStorage.getItem(vKey);
-          if (!visitorId) {
-            visitorId = 'vis_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
-            localStorage.setItem(vKey, visitorId);
-          }
+          var visitorId = localStorage.getItem(vKey) || ('vis_' + Date.now().toString(36));
+
+          var getCookie = function (name) {
+            var match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+            return match ? match[2] : undefined;
+          };
+          var fbp = getCookie('_fbp');
+          var fbc = getCookie('_fbc') || localStorage.getItem('aiso_meta_fbc_v1') || undefined;
 
           var ref = document.referrer ? new URL(document.referrer).hostname.replace('www.', '') : '';
           var sourceNote = params.get('fbclid') ? 'Entrada desde Meta / Instagram Ads' : (ref ? 'Entrada desde ' + ref : 'Visita Directa al Sitio Web');
+
+          var catalogMeta = COURSE_CATALOG[section] || {
+            content_ids: [section],
+            content_name: LABELS[section] || section,
+            content_category: section,
+            content_type: 'product',
+            value: 100,
+            currency: 'USD'
+          };
 
           var ev = {
             id: 'evt_view_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
@@ -170,8 +261,22 @@
             section: section,
             sectionLabel: LABELS[section] || section,
             buttonLabel: sourceNote,
+            pageUrl: window.location.href,
+            fbp: fbp,
+            fbc: fbc,
+            contentIds: catalogMeta.content_ids,
+            value: catalogMeta.value,
+            currency: catalogMeta.currency,
             createdAt: new Date().toISOString()
           };
+
+          // Fire browser Meta Pixel ViewContent with matching eventID for 100% CAPI deduplication
+          if (typeof window.fbq === 'function') {
+            window.fbq('track', 'ViewContent', catalogMeta, { eventID: ev.id });
+            if (section === 'oratoria-caracas') {
+              window.fbq('trackCustom', 'OratoriaCaracas_ViewContent', catalogMeta, { eventID: ev.id + '_ccs' });
+            }
+          }
 
           window.__AISO_INITIAL_TRACKED_VIEW__ = section;
 
@@ -191,6 +296,9 @@
     </script>
   </head>
   <body>
+    <noscript>
+      <img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=1477529244259900&ev=PageView&noscript=1" alt="" />
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

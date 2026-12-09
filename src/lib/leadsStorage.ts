@@ -245,40 +245,386 @@ function saveLocalAnalyticsEvent(event: AnalyticsEvent) {
   }
 }
 
+const META_USER_DATA_KEY = 'aiso_meta_user_data_v1';
+const META_FBC_KEY = 'aiso_meta_fbc_v1';
+const META_PIXEL_ID = '1477529244259900';
+
+export interface MetaCourseCatalogMeta {
+  content_ids: string[];
+  content_name: string;
+  content_category: string;
+  content_type: 'product';
+  value: number;
+  currency: 'USD';
+  sede?: string;
+  fecha_inicio?: string;
+  horario?: string;
+}
+
+export function getMetaCourseCatalogParams(sectionOrCourseKey: string): MetaCourseCatalogMeta {
+  const resolved = resolveCourseSectionKey(sectionOrCourseKey, sectionOrCourseKey || 'home');
+  if (resolved === 'oratoria-caracas') {
+    return {
+      content_ids: ['caracas-oratoria'],
+      content_name:
+        'Curso de Oratoria en Caracas · C.C. Millennium Mall (Inicia Martes 08 de Diciembre)',
+      content_category: 'oratoria-caracas',
+      content_type: 'product',
+      value: 100,
+      currency: 'USD',
+      sede: 'C.C. Millennium Mall, Caracas · Sede AISO',
+      fecha_inicio: 'Martes 08 de Diciembre',
+      horario: 'Martes y Jueves de 9:30 a.m. a 1:00 p.m.',
+    };
+  }
+  if (resolved === 'ia-only') {
+    return {
+      content_ids: ['caracas-ia'],
+      content_name: 'Curso Práctico: Inteligencia Artificial Aplicada (Caracas)',
+      content_category: 'ia-only',
+      content_type: 'product',
+      value: 100,
+      currency: 'USD',
+      sede: 'C.C. Millennium Mall, Caracas',
+    };
+  }
+  if (resolved === 'oratoria-valencia') {
+    return {
+      content_ids: ['valencia-oratoria'],
+      content_name: 'Curso de Oratoria en Valencia · Urb. La Viña',
+      content_category: 'oratoria-valencia',
+      content_type: 'product',
+      value: 60,
+      currency: 'USD',
+      sede: 'Urb. La Viña, Valencia',
+    };
+  }
+  if (resolved === 'atencion-only') {
+    return {
+      content_ids: ['caracas-atencion', 'valencia-atencion'],
+      content_name: 'Curso de Atención al Cliente de Alto Impacto',
+      content_category: 'atencion-only',
+      content_type: 'product',
+      value: 45,
+      currency: 'USD',
+    };
+  }
+  if (resolved === 'etiqueta-only') {
+    return {
+      content_ids: ['barinas-etiqueta'],
+      content_name: 'Clase de Introducción a la Etiqueta y al Protocolo (Barinas)',
+      content_category: 'etiqueta-only',
+      content_type: 'product',
+      value: 25,
+      currency: 'USD',
+    };
+  }
+  if (resolved === 'caracas-only') {
+    return {
+      content_ids: ['caracas-oratoria', 'caracas-ia', 'caracas-atencion'],
+      content_name: 'Cursos Presenciales Sede Caracas · C.C. Millennium Mall',
+      content_category: 'caracas-only',
+      content_type: 'product',
+      value: 100,
+      currency: 'USD',
+    };
+  }
+  return {
+    content_ids: [resolved],
+    content_name: getSectionLabel(resolved),
+    content_category: resolved,
+    content_type: 'product',
+    value: 100,
+    currency: 'USD',
+  };
+}
+
+function readBrowserCookie(name: string): string | undefined {
+  if (typeof document === 'undefined') return undefined;
+  const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+  return match ? match[2] : undefined;
+}
+
+export function getMetaBrowserIdentifiers(): {
+  fbp?: string;
+  fbc?: string;
+  visitorId: string;
+  pageUrl: string;
+  email?: string;
+  phone?: string;
+  fullName?: string;
+  city?: string;
+} {
+  const visitorId = getOrCreateVisitorId();
+  if (typeof window === 'undefined') {
+    return { visitorId, pageUrl: 'https://www.aiso.website/' };
+  }
+
+  let fbc = readBrowserCookie('_fbc') || localStorage.getItem(META_FBC_KEY) || undefined;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const fbclid = params.get('fbclid');
+    if (fbclid && !fbc) {
+      fbc = `fb.1.${Date.now()}.${fbclid}`;
+      localStorage.setItem(META_FBC_KEY, fbc);
+      document.cookie = `_fbc=${fbc}; path=/; max-age=7776000; SameSite=Lax`;
+    }
+  } catch {
+    // Ignore
+  }
+
+  const fbp = readBrowserCookie('_fbp');
+  const savedUser = safeParse<{
+    em?: string;
+    ph?: string;
+    fn?: string;
+    ln?: string;
+    fullName?: string;
+    ct?: string;
+  }>(localStorage.getItem(META_USER_DATA_KEY), {});
+
+  return {
+    fbp,
+    fbc,
+    visitorId,
+    pageUrl: window.location.href,
+    email: savedUser.em,
+    phone: savedUser.ph,
+    fullName:
+      savedUser.fullName ||
+      [savedUser.fn, savedUser.ln].filter(Boolean).join(' ') ||
+      undefined,
+    city: savedUser.ct,
+  };
+}
+
+export function syncMetaAdvancedMatching(userData: {
+  email?: string;
+  phone?: string;
+  nombre?: string;
+  ciudad?: string;
+}) {
+  if (typeof window === 'undefined') return;
+  try {
+    const current = safeParse<Record<string, string>>(
+      localStorage.getItem(META_USER_DATA_KEY),
+      {}
+    );
+    if (userData.email && userData.email.trim().includes('@')) {
+      current.em = userData.email.trim().toLowerCase();
+    }
+    if (userData.phone && userData.phone.replace(/\D/g, '').length >= 7) {
+      let digits = userData.phone.replace(/\D/g, '');
+      if (digits.startsWith('0') && digits.length === 11) {
+        digits = '58' + digits.slice(1);
+      } else if (digits.length === 10 && /^(412|414|424|416|426)/.test(digits)) {
+        digits = '58' + digits;
+      }
+      current.ph = digits;
+    }
+    if (userData.nombre && userData.nombre.trim()) {
+      const parts = userData.nombre.trim().toLowerCase().split(/\s+/);
+      current.fn = parts[0];
+      if (parts.length > 1) {
+        current.ln = parts.slice(1).join(' ');
+      }
+      current.fullName = userData.nombre.trim();
+    }
+    if (userData.ciudad && userData.ciudad.trim()) {
+      current.ct = userData.ciudad.trim().toLowerCase();
+    } else if (!current.ct) {
+      current.ct = 'caracas';
+    }
+    current.country = 've';
+    current.external_id = getOrCreateVisitorId();
+
+    localStorage.setItem(META_USER_DATA_KEY, JSON.stringify(current));
+
+    const fbq = (window as any).fbq;
+    if (typeof fbq === 'function') {
+      fbq('init', META_PIXEL_ID, {
+        em: current.em,
+        ph: current.ph,
+        fn: current.fn,
+        ln: current.ln,
+        ct: current.ct,
+        country: 've',
+        external_id: current.external_id,
+      });
+    }
+  } catch {
+    // Ignore
+  }
+}
+
 function triggerMetaBrowserEvent(
-  eventName: 'ViewContent' | 'Contact' | 'InitiateCheckout' | 'CompleteRegistration' | 'Lead',
+  eventName:
+    | 'PageView'
+    | 'ViewContent'
+    | 'Contact'
+    | 'InitiateCheckout'
+    | 'AddToCart'
+    | 'CustomizeProduct'
+    | 'CompleteRegistration'
+    | 'Lead',
   params: Record<string, any>,
-  eventId: string
+  eventId: string,
+  customEventName?: string
 ) {
   if (typeof window === 'undefined') return;
   const fbq = (window as any).fbq;
   if (typeof fbq === 'function') {
     try {
       fbq('track', eventName, params, { eventID: eventId });
+      if (customEventName) {
+        fbq('trackCustom', customEventName, params, { eventID: `${eventId}_custom` });
+      }
     } catch {
       // Ignore fbq errors
     }
   }
 }
 
+export function recordOratoriaCaracasMicroEvent(
+  actionType:
+    | 'select_plan'
+    | 'view_module'
+    | 'select_profile'
+    | 'start_form'
+    | 'open_checkout'
+    | 'share_link',
+  detail: string,
+  valueUsd: number = 100
+) {
+  if (typeof window === 'undefined') return;
+  const catalog = getMetaCourseCatalogParams('oratoria-caracas');
+  const metaIds = getMetaBrowserIdentifiers();
+  const eventId = `evt_ora_ccs_${actionType}_${Date.now()}_${Math.random()
+    .toString(36)
+    .slice(2, 7)}`;
+
+  const standardEvent:
+    | 'AddToCart'
+    | 'ViewContent'
+    | 'CustomizeProduct'
+    | 'InitiateCheckout' =
+    actionType === 'select_plan'
+      ? 'AddToCart'
+      : actionType === 'open_checkout' || actionType === 'start_form'
+      ? 'InitiateCheckout'
+      : actionType === 'select_profile'
+      ? 'CustomizeProduct'
+      : 'ViewContent';
+
+  const customEventName =
+    actionType === 'select_plan'
+      ? 'OratoriaCaracas_SelectPlan'
+      : actionType === 'view_module'
+      ? 'OratoriaCaracas_ViewModule'
+      : actionType === 'select_profile'
+      ? 'OratoriaCaracas_SelectProfile'
+      : actionType === 'open_checkout'
+      ? 'OratoriaCaracas_InitiateCheckout'
+      : 'OratoriaCaracas_Engagement';
+
+  const richParams = {
+    ...catalog,
+    value: valueUsd,
+    action_type: actionType,
+    interaction_detail: detail,
+  };
+
+  triggerMetaBrowserEvent(standardEvent, richParams, eventId, customEventName);
+
+  try {
+    fetch('/api/conversions/event', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        eventName: standardEvent === 'AddToCart' || standardEvent === 'InitiateCheckout' ? 'InitiateCheckout' : 'ViewContent',
+        eventId,
+        eventSourceUrl: metaIds.pageUrl,
+        fbp: metaIds.fbp,
+        fbc: metaIds.fbc,
+        externalId: metaIds.visitorId,
+        email: metaIds.email,
+        phone: metaIds.phone,
+        fullName: metaIds.fullName,
+        city: metaIds.city || 'Caracas',
+        contentIds: catalog.content_ids,
+        contentName: `${catalog.content_name} — ${detail}`,
+        contentCategory: 'oratoria-caracas',
+        value: valueUsd,
+        currency: 'USD',
+      }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    // Non-blocking
+  }
+}
+
 function dispatchEventToServer(event: AnalyticsEvent): Promise<void> {
-  const payload = JSON.stringify(event);
+  const catalog = getMetaCourseCatalogParams(event.section);
+  const metaIds = getMetaBrowserIdentifiers();
+  const isOratoriaCaracas = event.section === 'oratoria-caracas';
+
+  const enrichedPayload = JSON.stringify({
+    ...event,
+    pageUrl: metaIds.pageUrl,
+    fbp: metaIds.fbp,
+    fbc: metaIds.fbc,
+    email: metaIds.email,
+    phone: metaIds.phone,
+    fullName: metaIds.fullName,
+    city: isOratoriaCaracas ? 'Caracas' : metaIds.city,
+    contentIds: catalog.content_ids,
+    value: catalog.value,
+    currency: catalog.currency,
+  });
+
+  const richMetaParams = {
+    ...catalog,
+    content_name: event.buttonLabel
+      ? `${catalog.content_name} (${event.buttonLabel})`
+      : catalog.content_name,
+    section_key: event.section,
+  };
 
   // Fire synchronized Meta Pixel event with matching eventID for CAPI deduplication
-  const metaEventName =
-    event.type === 'whatsapp_click'
-      ? 'Contact'
-      : event.type === 'checkout_click'
-      ? 'InitiateCheckout'
-      : 'ViewContent';
-  triggerMetaBrowserEvent(
-    metaEventName,
-    {
-      content_name: event.buttonLabel || event.sectionLabel,
-      content_category: event.section,
-    },
-    event.id
-  );
+  if (event.type === 'whatsapp_click') {
+    triggerMetaBrowserEvent(
+      'Contact',
+      richMetaParams,
+      event.id,
+      isOratoriaCaracas ? 'OratoriaCaracas_WhatsAppLead' : undefined
+    );
+    // Also fire Lead event so Meta campaigns optimized for Leads receive WhatsApp conversions
+    triggerMetaBrowserEvent('Lead', richMetaParams, `${event.id}_lead`);
+  } else if (event.type === 'checkout_click') {
+    triggerMetaBrowserEvent(
+      'InitiateCheckout',
+      richMetaParams,
+      event.id,
+      isOratoriaCaracas ? 'OratoriaCaracas_InitiateCheckout' : undefined
+    );
+    triggerMetaBrowserEvent('AddToCart', richMetaParams, `${event.id}_cart`);
+  } else {
+    // Virtual SPA route view: fire PageView + ViewContent
+    if (typeof window !== 'undefined' && typeof (window as any).fbq === 'function') {
+      try {
+        (window as any).fbq('track', 'PageView');
+      } catch {
+        // Ignore
+      }
+    }
+    triggerMetaBrowserEvent(
+      'ViewContent',
+      richMetaParams,
+      event.id,
+      isOratoriaCaracas ? 'OratoriaCaracas_ViewContent' : undefined
+    );
+  }
 
   // Also queue sendBeacon for WhatsApp clicks as a backup in case the browser switches apps
   if (
@@ -287,26 +633,26 @@ function dispatchEventToServer(event: AnalyticsEvent): Promise<void> {
     typeof navigator.sendBeacon === 'function'
   ) {
     try {
-      const blob = new Blob([payload], { type: 'application/json' });
+      const blob = new Blob([enrichedPayload], { type: 'application/json' });
       navigator.sendBeacon('/api/analytics/event', blob);
     } catch {
       // Ignore beacon error, fetch below handles primary delivery
     }
   }
 
-  // Always send immediate fetch with keepalive: true so Cloud SQL records the event right away
+  // Always send immediate fetch with keepalive: true so Cloud SQL & CAPI record the event right away
   try {
     return fetch('/api/analytics/event', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: payload,
+      body: enrichedPayload,
       keepalive: true,
     })
       .then(() => {})
       .catch(() => {
         if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
           try {
-            const blob = new Blob([payload], { type: 'application/json' });
+            const blob = new Blob([enrichedPayload], { type: 'application/json' });
             navigator.sendBeacon('/api/analytics/event', blob);
           } catch {
             // Ignore
@@ -800,23 +1146,59 @@ export async function recordCourseRegistration(
     }
   }
 
+  // Update Advanced Matching with the participant's contact details immediately
+  syncMetaAdvancedMatching({
+    email: newRecord.correo,
+    phone: newRecord.telefono,
+    nombre: newRecord.nombre,
+    ciudad: newRecord.ciudad,
+  });
+
+  const resolvedRegSection = resolveCourseSectionKey(
+    `${data.courseId || ''} ${newRecord.taller} ${newRecord.ciudad}`,
+    'oratoria-caracas'
+  );
+  const regCatalog = getMetaCourseCatalogParams(resolvedRegSection);
+  const metaIds = getMetaBrowserIdentifiers();
+  const isOratoriaCcsReg = resolvedRegSection === 'oratoria-caracas';
+
   // Fire Meta Pixel CompleteRegistration & Lead events with matching eventID for CAPI deduplication
   triggerMetaBrowserEvent(
     'CompleteRegistration',
     {
+      ...regCatalog,
       content_name: newRecord.taller,
-      content_category: newRecord.ciudad,
-      currency: 'USD',
-      value: 35,
+      content_category: resolvedRegSection,
+      city: newRecord.ciudad,
+      payment_modality: newRecord.modalidadPago,
     },
-    newRecord.id
+    newRecord.id,
+    isOratoriaCcsReg ? 'OratoriaCaracas_CompleteRegistration' : undefined
+  );
+  triggerMetaBrowserEvent(
+    'Lead',
+    {
+      ...regCatalog,
+      content_name: newRecord.taller,
+      content_category: resolvedRegSection,
+      city: newRecord.ciudad,
+    },
+    `${newRecord.id}_lead`
   );
 
   // 2. Automatically dispatch email notification to academyaiso@icloud.com via server & FormSubmit AJAX relay
   const emailNotifPromise = fetch('/api/notifications/registration-email', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(newRecord),
+    body: JSON.stringify({
+      ...newRecord,
+      fbp: metaIds.fbp,
+      fbc: metaIds.fbc,
+      visitorId: metaIds.visitorId,
+      pageUrl: metaIds.pageUrl,
+      contentIds: regCatalog.content_ids,
+      value: regCatalog.value,
+    }),
     keepalive: true,
   }).catch(() => null);
 

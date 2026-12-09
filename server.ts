@@ -67,15 +67,33 @@ function normalizePhoneForMeta(phone: string): string {
   return digits;
 }
 
+function extractCookieFromHeader(cookieHeader: string | undefined, name: string): string | undefined {
+  if (!cookieHeader) return undefined;
+  const match = cookieHeader.match(new RegExp(`(^|;\\s*)${name}=([^;]+)`));
+  return match ? match[2] : undefined;
+}
+
 async function sendMetaConversionEvent(params: {
-  eventName: 'PageView' | 'ViewContent' | 'Contact' | 'InitiateCheckout' | 'Lead' | 'CompleteRegistration';
+  eventName:
+    | 'PageView'
+    | 'ViewContent'
+    | 'Contact'
+    | 'InitiateCheckout'
+    | 'AddToCart'
+    | 'CustomizeProduct'
+    | 'Lead'
+    | 'CompleteRegistration';
   eventId?: string;
   eventSourceUrl?: string;
   req?: express.Request;
+  fbp?: string;
+  fbc?: string;
+  externalId?: string;
   email?: string;
   phone?: string;
   fullName?: string;
   city?: string;
+  contentIds?: string[];
   contentName?: string;
   contentCategory?: string;
   value?: number;
@@ -98,12 +116,20 @@ async function sendMetaConversionEvent(params: {
           .trim()
       : undefined;
     const userAgent = params.req ? String(params.req.headers['user-agent'] || '') : undefined;
+    const cookieHeader = params.req ? String(params.req.headers.cookie || '') : '';
+    const fbpVal = params.fbp || extractCookieFromHeader(cookieHeader, '_fbp');
+    const fbcVal = params.fbc || extractCookieFromHeader(cookieHeader, '_fbc');
 
     const userData: Record<string, any> = {
       country: [sha256Hash('ve')],
     };
     if (clientIp) userData.client_ip_address = clientIp;
     if (userAgent) userData.client_user_agent = userAgent;
+    if (fbpVal) userData.fbp = fbpVal;
+    if (fbcVal) userData.fbc = fbcVal;
+    if (params.externalId && params.externalId.trim()) {
+      userData.external_id = [sha256Hash(params.externalId)];
+    }
     if (params.email && params.email.trim()) {
       userData.em = [sha256Hash(params.email)];
     }
@@ -116,17 +142,41 @@ async function sendMetaConversionEvent(params: {
       if (parts[0]) userData.fn = [sha256Hash(parts[0])];
       if (parts.length > 1) userData.ln = [sha256Hash(parts.slice(1).join(' '))];
     }
-    if (params.city && params.city.trim()) {
-      userData.ct = [sha256Hash(params.city.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ]/g, ''))];
+    const cityStr = params.city && params.city.trim() ? params.city : 'caracas';
+    const cleanCity = cityStr.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ]/g, '');
+    if (cleanCity) {
+      userData.ct = [sha256Hash(cleanCity)];
     }
 
-    const customData: Record<string, any> = {};
+    const customData: Record<string, any> = {
+      content_type: 'product',
+    };
+    if (Array.isArray(params.contentIds) && params.contentIds.length > 0) {
+      customData.content_ids = params.contentIds;
+    } else if (params.contentCategory) {
+      customData.content_ids = [
+        params.contentCategory === 'oratoria-caracas'
+          ? 'caracas-oratoria'
+          : params.contentCategory,
+      ];
+    }
     if (params.contentName) customData.content_name = params.contentName;
     if (params.contentCategory) customData.content_category = params.contentCategory;
     if (typeof params.value === 'number') {
       customData.value = params.value;
       customData.currency = params.currency || 'USD';
+    } else {
+      customData.value = 100;
+      customData.currency = 'USD';
     }
+
+    const resolvedSourceUrl =
+      params.eventSourceUrl ||
+      (params.contentCategory === 'oratoria-caracas'
+        ? 'https://www.aiso.website/?curso=oratoria-caracas'
+        : params.req
+        ? String(params.req.headers.referer || 'https://www.aiso.website/')
+        : 'https://www.aiso.website/');
 
     const payload: Record<string, any> = {
       data: [
@@ -135,9 +185,7 @@ async function sendMetaConversionEvent(params: {
           event_time: Math.floor(Date.now() / 1000),
           event_id: params.eventId || `capi_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
           action_source: 'website',
-          event_source_url:
-            params.eventSourceUrl ||
-            (params.req ? String(params.req.headers.referer || 'https://www.aiso.website/') : 'https://www.aiso.website/'),
+          event_source_url: resolvedSourceUrl,
           user_data: userData,
           custom_data: customData,
         },
@@ -733,20 +781,58 @@ async function startServer() {
       })
       .catch(() => {});
 
-    // 3. Forward event to Meta Conversions API (CAPI) asynchronously
+    // 3. Forward event to Meta Conversions API (CAPI) asynchronously with full fbp/fbc/external_id/catalog attributes
     const metaEventName =
       newEvent.type === 'whatsapp_click'
         ? 'Contact'
         : newEvent.type === 'checkout_click'
         ? 'InitiateCheckout'
         : 'ViewContent';
+    const rawValue = typeof raw.value === 'number' ? raw.value : 100;
+    const rawContentIds = Array.isArray(raw.contentIds)
+      ? raw.contentIds
+      : [newEvent.section === 'oratoria-caracas' ? 'caracas-oratoria' : newEvent.section];
+
     sendMetaConversionEvent({
       eventName: metaEventName,
       eventId: newEvent.id,
+      eventSourceUrl: raw.pageUrl ? String(raw.pageUrl) : undefined,
       req,
+      fbp: raw.fbp ? String(raw.fbp) : undefined,
+      fbc: raw.fbc ? String(raw.fbc) : undefined,
+      externalId: newEvent.visitorId,
+      email: raw.email ? String(raw.email) : undefined,
+      phone: raw.phone ? String(raw.phone) : undefined,
+      fullName: raw.fullName ? String(raw.fullName) : undefined,
+      city: raw.city ? String(raw.city) : newEvent.section.includes('valencia') ? 'Valencia' : 'Caracas',
+      contentIds: rawContentIds,
       contentName: newEvent.buttonLabel || newEvent.sectionLabel,
       contentCategory: newEvent.section,
+      value: rawValue,
+      currency: 'USD',
     }).catch(() => {});
+
+    // When a visitor clicks WhatsApp, also send a synchronized Lead event to CAPI so Meta Lead-optimized campaigns track it
+    if (newEvent.type === 'whatsapp_click') {
+      sendMetaConversionEvent({
+        eventName: 'Lead',
+        eventId: `${newEvent.id}_lead`,
+        eventSourceUrl: raw.pageUrl ? String(raw.pageUrl) : undefined,
+        req,
+        fbp: raw.fbp ? String(raw.fbp) : undefined,
+        fbc: raw.fbc ? String(raw.fbc) : undefined,
+        externalId: newEvent.visitorId,
+        email: raw.email ? String(raw.email) : undefined,
+        phone: raw.phone ? String(raw.phone) : undefined,
+        fullName: raw.fullName ? String(raw.fullName) : undefined,
+        city: raw.city ? String(raw.city) : newEvent.section.includes('valencia') ? 'Valencia' : 'Caracas',
+        contentIds: rawContentIds,
+        contentName: newEvent.buttonLabel || newEvent.sectionLabel,
+        contentCategory: newEvent.section,
+        value: rawValue,
+        currency: 'USD',
+      }).catch(() => {});
+    }
 
     return newEvent;
   };
@@ -903,17 +989,43 @@ async function startServer() {
       }
 
       // Automatically send CompleteRegistration & Lead events to Meta Conversions API (CAPI)
+      const regVal = typeof body?.value === 'number' ? body.value : 100;
+      const regContentIds = Array.isArray(body?.contentIds) ? body.contentIds : ['caracas-oratoria'];
       sendMetaConversionEvent({
         eventName: 'CompleteRegistration',
         eventId: notification.id,
+        eventSourceUrl: body?.pageUrl,
         req,
+        fbp: body?.fbp,
+        fbc: body?.fbc,
+        externalId: body?.visitorId,
         email: notification.correo,
         phone: notification.telefono,
         fullName: notification.nombre,
         city: notification.ciudad,
+        contentIds: regContentIds,
         contentName: notification.taller,
         contentCategory: notification.ciudad,
-        value: 35,
+        value: regVal,
+        currency: 'USD',
+      }).catch(() => {});
+
+      sendMetaConversionEvent({
+        eventName: 'Lead',
+        eventId: `${notification.id}_lead`,
+        eventSourceUrl: body?.pageUrl,
+        req,
+        fbp: body?.fbp,
+        fbc: body?.fbc,
+        externalId: body?.visitorId,
+        email: notification.correo,
+        phone: notification.telefono,
+        fullName: notification.nombre,
+        city: notification.ciudad,
+        contentIds: regContentIds,
+        contentName: notification.taller,
+        contentCategory: notification.ciudad,
+        value: regVal,
         currency: 'USD',
       }).catch(() => {});
 
@@ -938,10 +1050,14 @@ async function startServer() {
         eventId: body?.eventId,
         eventSourceUrl: body?.eventSourceUrl,
         req,
+        fbp: body?.fbp,
+        fbc: body?.fbc,
+        externalId: body?.externalId,
         email: body?.email,
         phone: body?.phone,
         fullName: body?.fullName,
         city: body?.city,
+        contentIds: Array.isArray(body?.contentIds) ? body.contentIds : undefined,
         contentName: body?.contentName,
         contentCategory: body?.contentCategory,
         value: typeof body?.value === 'number' ? body.value : undefined,

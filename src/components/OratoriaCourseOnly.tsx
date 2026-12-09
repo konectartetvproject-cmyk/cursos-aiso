@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   CheckCircle2,
@@ -24,7 +24,12 @@ import {
 } from 'lucide-react';
 import { coursesData } from '../data/coursesData';
 import { useAuth } from '../context/AuthContext';
-import { recordCourseRegistration, buildAisoWhatsAppUrl } from '../lib/leadsStorage';
+import {
+  recordCourseRegistration,
+  buildAisoWhatsAppUrl,
+  recordOratoriaCaracasMicroEvent,
+  syncMetaAdvancedMatching,
+} from '../lib/leadsStorage';
 import WebCheckoutModal from './WebCheckoutModal';
 
 const PROFILE_OUTCOMES = [
@@ -113,6 +118,16 @@ export default function OratoriaCourseOnly({
   const [activeModule, setActiveModule] = useState<number>(0);
   const [activeProfile, setActiveProfile] = useState<string>('profesional');
   const [checkoutOpen, setCheckoutOpen] = useState<boolean>(false);
+  const formStartedRef = useRef<boolean>(false);
+
+  // Sync Meta Pixel Advanced Matching on mount & whenever authenticated user info is available
+  useEffect(() => {
+    syncMetaAdvancedMatching({
+      nombre: user?.displayName || undefined,
+      email: user?.email || undefined,
+      ciudad: cityLabel,
+    });
+  }, [user?.displayName, user?.email, cityLabel]);
 
   const currentProfileObj =
     PROFILE_OUTCOMES.find((p) => p.id === activeProfile) || PROFILE_OUTCOMES[0];
@@ -122,6 +137,9 @@ export default function OratoriaCourseOnly({
     const url = `${window.location.origin}/?curso=${slug}`;
     navigator.clipboard?.writeText(url);
     setCopiedLink(true);
+    if (selectedCity === 'caracas') {
+      recordOratoriaCaracasMicroEvent('share_link', 'Enlace Directo Oratoria Caracas Copiado', 100);
+    }
     setTimeout(() => setCopiedLink(false), 3000);
   };
 
@@ -133,13 +151,39 @@ export default function OratoriaCourseOnly({
           ? 'Martes y Jueves (Inicia 08 Dic) · Promo Efectivo $100 + $5 Inscripción'
           : 'Promo Efectivo $60 + $5 Inscripción'
       );
+      if (selectedCity === 'caracas') {
+        recordOratoriaCaracasMicroEvent('select_plan', 'Promo Efectivo $100 + $5 Inscripción', 100);
+      }
     } else {
       setModalidadPago(
         selectedCity === 'caracas'
           ? 'Martes y Jueves (Inicia 08 Dic) · Tasa Oficial BCV $125 + $5 Inscripción'
           : 'Tasa Oficial BCV $85 + $5 Inscripción'
       );
+      if (selectedCity === 'caracas') {
+        recordOratoriaCaracasMicroEvent('select_plan', 'Tasa Oficial BCV $125 + $5 Inscripción', 125);
+      }
     }
+  };
+
+  const handleFormFieldFocus = () => {
+    if (!formStartedRef.current && selectedCity === 'caracas') {
+      formStartedRef.current = true;
+      recordOratoriaCaracasMicroEvent(
+        'start_form',
+        'Inicio de Formulario de Reserva Oratoria Caracas',
+        selectedPlan === 'efectivo' ? 100 : 125
+      );
+    }
+  };
+
+  const handleFormFieldBlur = () => {
+    syncMetaAdvancedMatching({
+      nombre,
+      phone: telefono,
+      email: correo,
+      ciudad: cityLabel,
+    });
   };
 
   const handleEnrollSubmit = async (e: React.FormEvent) => {
@@ -234,7 +278,11 @@ export default function OratoriaCourseOnly({
   const totalCashWithReg = selectedCity === 'caracas' ? '$105' : '$65';
 
   return (
-    <section className="relative min-h-[calc(100vh-5rem)] py-12 sm:py-20 bg-[#F8FAFC] dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-200 overflow-hidden">
+    <section
+      data-course-id={selectedCity === 'caracas' ? 'caracas-oratoria' : 'valencia-oratoria'}
+      data-course-title={activeCourse.title}
+      className="relative min-h-[calc(100vh-5rem)] py-12 sm:py-20 bg-[#F8FAFC] dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-200 overflow-hidden"
+    >
       {/* Refined Architectural Background & Soft Moving Light */}
       <div
         aria-hidden="true"
@@ -719,6 +767,8 @@ export default function OratoriaCourseOnly({
                       type="text"
                       required
                       value={nombre}
+                      onFocus={handleFormFieldFocus}
+                      onBlur={handleFormFieldBlur}
                       onChange={(e) => setNombre(e.target.value)}
                       placeholder="Ej. María Fernanda Gómez"
                       className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-indigo-600"
@@ -733,6 +783,8 @@ export default function OratoriaCourseOnly({
                       type="tel"
                       required
                       value={telefono}
+                      onFocus={handleFormFieldFocus}
+                      onBlur={handleFormFieldBlur}
                       onChange={(e) => setTelefono(e.target.value)}
                       placeholder="+58 412 000 0000"
                       className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-indigo-600"
@@ -747,6 +799,8 @@ export default function OratoriaCourseOnly({
                       type="email"
                       required
                       value={correo}
+                      onFocus={handleFormFieldFocus}
+                      onBlur={handleFormFieldBlur}
                       onChange={(e) => setCorreo(e.target.value)}
                       placeholder="tu@correo.com"
                       className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-indigo-600"
@@ -874,7 +928,16 @@ export default function OratoriaCourseOnly({
                 <button
                   key={prof.id}
                   type="button"
-                  onClick={() => setActiveProfile(prof.id)}
+                  onClick={() => {
+                    setActiveProfile(prof.id);
+                    if (selectedCity === 'caracas') {
+                      recordOratoriaCaracasMicroEvent(
+                        'select_profile',
+                        `Perfil: ${prof.label}`,
+                        selectedPlan === 'efectivo' ? 100 : 125
+                      );
+                    }
+                  }}
                   className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                     activeProfile === prof.id
                       ? 'bg-slate-900 dark:bg-indigo-600 text-white shadow-xs'
@@ -956,7 +1019,16 @@ export default function OratoriaCourseOnly({
                 <motion.div
                   key={idx}
                   whileHover={{ y: -4 }}
-                  onClick={() => setActiveModule(idx)}
+                  onClick={() => {
+                    setActiveModule(idx);
+                    if (selectedCity === 'caracas') {
+                      recordOratoriaCaracasMicroEvent(
+                        'view_module',
+                        `${cls.title} (${cls.subtitle || ''})`,
+                        selectedPlan === 'efectivo' ? 100 : 125
+                      );
+                    }
+                  }}
                   className={`p-6 sm:p-7 rounded-2xl border transition-all cursor-pointer flex flex-col ${
                     isSelected
                       ? 'bg-gradient-to-b from-indigo-50/70 to-white dark:from-indigo-950/40 dark:to-slate-900 border-indigo-400 dark:border-indigo-500 shadow-md'
