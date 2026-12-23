@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { 
-  CheckCircle2, 
-  Clock, 
-  Calendar, 
-  MapPin, 
-  BookOpen, 
-  ChevronRight, 
-  X, 
+import {
+  CheckCircle2,
+  Clock,
+  Calendar,
+  MapPin,
+  BookOpen,
+  ChevronRight,
+  ChevronDown,
+  X,
   MessageCircle,
   GraduationCap,
   Laptop,
@@ -17,12 +18,20 @@ import {
   Mic2,
   Users,
   CreditCard,
+  ArrowUpRight,
+  TrendingUp,
+  Crown,
+  Target,
 } from 'lucide-react';
 import { coursesData } from '../data/coursesData';
 import { Workshop } from '../types';
 import CourseCoverHeader from './CourseCoverHeader';
 import WebCheckoutModal from './WebCheckoutModal';
-import { buildAisoWhatsAppUrl, recordSectionVisit } from '../lib/leadsStorage';
+import {
+  buildAisoWhatsAppUrl,
+  recordSectionVisit,
+  recordOratoriaCaracasMicroEvent,
+} from '../lib/leadsStorage';
 
 interface WorkshopsProps {
   onSelectCourse?: (courseId: string) => void;
@@ -31,10 +40,26 @@ interface WorkshopsProps {
 
 export default function Workshops({ onSelectCourse, onNavigateCourseView }: WorkshopsProps) {
   const [selectedCity, setSelectedCity] = useState<string>('all');
-  const [selectedCategory, setSelectedCategory] = useState<'all' | 'ia' | 'oratoria' | 'atencion' | 'etiqueta'>('all');
+  const [selectedCategory, setSelectedCategory] = useState<
+    'all' | 'oratoria' | 'ventas' | 'liderazgo' | 'community-ia' | 'atencion'
+  >('all');
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({
-    'caracas-oratoria': 'jueves',
+    'atencion-2027': 'manana',
   });
+  // Per-card interactive pricing mode ('efectivo' | 'bcv')
+  const [selectedPriceMode, setSelectedPriceMode] = useState<Record<string, 'efectivo' | 'bcv'>>(
+    {}
+  );
+  // Per-card inline syllabus accordion state (null = collapsed, number = open module index)
+  const [expandedSyllabusModule, setExpandedSyllabusModule] = useState<
+    Record<string, number | null>
+  >({});
+  // Per-card open/close state for the inline syllabus drawer
+  const [openInlineSyllabus, setOpenInlineSyllabus] = useState<Record<string, boolean>>({
+    'oratoria-2027': true,
+    'ventas-2027': true,
+  });
+
   const [activeModalCourse, setActiveModalCourse] = useState<Workshop | null>(null);
   const [modalTab, setModalTab] = useState<'flyer' | 'syllabus'>('syllabus');
   const [checkoutCourse, setCheckoutCourse] = useState<Workshop | null>(null);
@@ -59,28 +84,25 @@ export default function Workshops({ onSelectCourse, onNavigateCourseView }: Work
       image: variant.image || baseCourse.image,
       imageAlt: variant.imageAlt || baseCourse.imageAlt,
       whatsappMessageText: variant.whatsappMessageText,
-      syllabus: variant.syllabus,
+      syllabus: variant.syllabus.length > 0 ? variant.syllabus : baseCourse.syllabus,
     };
   };
 
   const matchesCategory = (course: Workshop) => {
     if (selectedCategory === 'all') return true;
-    if (selectedCategory === 'ia') return course.id.includes('ia');
-    if (selectedCategory === 'atencion') return course.id.includes('atencion');
-    if (selectedCategory === 'etiqueta') return course.id.includes('etiqueta');
-    return course.id.includes('oratoria') || course.id.includes('avanzada');
+    return course.category === selectedCategory;
   };
 
   const filteredCourses = coursesData
     .filter((course) => {
       const cityMatch =
-        selectedCity === 'all' || course.city.toLowerCase() === selectedCity.toLowerCase();
+        selectedCity === 'all' || course.city.toLowerCase().includes(selectedCity.toLowerCase());
       return cityMatch && matchesCategory(course);
     })
     .map(resolveCourseWithVariant);
 
   const countByCity = (city: string) =>
-    coursesData.filter((c) => c.city.toLowerCase() === city.toLowerCase()).length;
+    coursesData.filter((c) => c.city.toLowerCase().includes(city.toLowerCase())).length;
 
   const handleOpenFlyer = (course: Workshop) => {
     recordSectionVisit(course.id, `Ver Flyer: ${course.title}`);
@@ -88,10 +110,42 @@ export default function Workshops({ onSelectCourse, onNavigateCourseView }: Work
     setModalTab('flyer');
   };
 
-  const handleOpenSyllabus = (course: Workshop) => {
-    recordSectionVisit(course.id, `Ver Pensum: ${course.title}`);
+  const handleOpenSyllabusModal = (course: Workshop) => {
+    recordSectionVisit(course.id, `Ver Pensum Completo: ${course.title}`);
     setActiveModalCourse(course);
     setModalTab('syllabus');
+  };
+
+  const handleToggleInlineSyllabus = (course: Workshop) => {
+    const nextOpen = !openInlineSyllabus[course.id];
+    setOpenInlineSyllabus((prev) => ({ ...prev, [course.id]: nextOpen }));
+    if (nextOpen) {
+      recordSectionVisit(course.id, `Desplegar Pensum Interactivo: ${course.title}`);
+      if (expandedSyllabusModule[course.id] === undefined) {
+        setExpandedSyllabusModule((prev) => ({ ...prev, [course.id]: 0 }));
+      }
+    }
+  };
+
+  const handleToggleModuleItem = (course: Workshop, moduleIndex: number, moduleTitle: string) => {
+    const current =
+      expandedSyllabusModule[course.id] === undefined ? 0 : expandedSyllabusModule[course.id];
+    const nextIndex = current === moduleIndex ? null : moduleIndex;
+    setExpandedSyllabusModule((prev) => ({ ...prev, [course.id]: nextIndex }));
+    if (nextIndex !== null && course.id === 'oratoria-2027') {
+      recordOratoriaCaracasMicroEvent('view_module', `${moduleIndex + 1}. ${moduleTitle}`, 100);
+    }
+  };
+
+  const handlePriceModeChange = (course: Workshop, mode: 'efectivo' | 'bcv') => {
+    setSelectedPriceMode((prev) => ({ ...prev, [course.id]: mode }));
+    if (course.id === 'oratoria-2027') {
+      recordOratoriaCaracasMicroEvent(
+        'select_plan',
+        mode === 'efectivo' ? 'Catálogo 2027: Efectivo $100' : 'Catálogo 2027: Tasa BCV $130',
+        mode === 'efectivo' ? 100 : 130
+      );
+    }
   };
 
   const handleEnrollClick = (courseId: string) => {
@@ -105,13 +159,8 @@ export default function Workshops({ onSelectCourse, onNavigateCourseView }: Work
     }
   };
 
-  const getExclusiveViewForCourse = (courseId: string): string => {
-    if (courseId === 'caracas-ia') return 'ia-only';
-    if (courseId === 'caracas-oratoria') return 'oratoria-caracas';
-    if (courseId === 'valencia-oratoria') return 'oratoria-valencia';
-    if (courseId.includes('atencion')) return 'atencion-only';
-    if (courseId.includes('etiqueta')) return 'etiqueta-only';
-    return 'workshops';
+  const getExclusiveViewForCourse = (course: Workshop): string => {
+    return course.viewKey || 'workshops';
   };
 
   const getWhatsAppMessage = (course?: Workshop) => {
@@ -121,54 +170,59 @@ export default function Workshops({ onSelectCourse, onNavigateCourseView }: Work
   return (
     <section
       id="talleres"
-      className="relative py-20 sm:py-24 bg-gradient-to-b from-white via-slate-50/70 to-white dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 border-b border-slate-200/80 dark:border-slate-800 scroll-mt-16 transition-colors duration-200 overflow-hidden"
+      className="relative py-16 sm:py-24 bg-[#F8FAFC] dark:bg-slate-950 border-b border-slate-200/80 dark:border-slate-800 scroll-mt-16 transition-colors duration-200 overflow-hidden"
     >
       {/* Subtle Light Architectural Backdrop */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-96 bg-[radial-gradient(ellipse_at_top,rgba(79,70,229,0.06),transparent_70%)]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-96 bg-[radial-gradient(ellipse_75%_50%_at_50%_0%,rgba(79,70,229,0.06),transparent_70%)]"
       />
 
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
         {/* Modern Editorial Header Section */}
-        <div className="text-center max-w-3xl mx-auto mb-12">
-          <div className="inline-flex flex-wrap items-center justify-center gap-2 text-xs font-bold text-indigo-600 dark:text-indigo-400 tracking-wide mb-3">
-            <span>Oferta Académica Presencial AISO</span>
-            <span aria-hidden="true">·</span>
-            <span>Caracas · Valencia · Lechería · Barinas · Barquisimeto · Maracay</span>
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10 pb-8 border-b border-slate-200/80 dark:border-slate-800">
+          <div className="max-w-2xl space-y-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-indigo-600 dark:text-indigo-400 tracking-wide">
+              <span>Catálogo Oficial Presencial AISO 2027</span>
+              <span aria-hidden="true">·</span>
+              <span className="text-slate-600 dark:text-slate-400 font-medium">
+                Caracas (C.C. Millennium Mall) · Valencia (Urb. La Viña · Auditorio AISO)
+              </span>
+            </div>
+
+            <h2
+              className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-white leading-[1.08] tracking-tight"
+              style={{ textWrap: 'balance' }}
+            >
+              5 Cursos Presenciales de{' '}
+              <span className="font-serif italic font-semibold text-indigo-600 dark:text-indigo-400">
+                Alto Impacto 2027
+              </span>
+            </h2>
+
+            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+              Preventa de Navidad hasta el 25 de diciembre de 2026: <strong>$100 USD en efectivo</strong> o <strong>$130 USD a tasa BCV</strong>. ¡Inscríbete hoy y recibe una guía de estudio gratis!
+            </p>
           </div>
 
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-white leading-tight tracking-tight mb-4">
-            Cursos que Transforman tu <span className="font-serif italic font-semibold text-indigo-600 dark:text-indigo-400">Futuro Profesional</span>
-          </h2>
-
-          <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
-            Entrenamiento 100% práctico y presencial en nuestras sedes de <strong>Caracas, Valencia, Lechería, Barinas, Barquisimeto y Maracay</strong>. Elige tu ciudad o área de especialización y reserva tu lugar.
-          </p>
-
-          {/* Dual Filter Bar: City Selector + Area Filter */}
-          <div className="mt-8 flex flex-col items-center gap-3">
-            {/* City Filter */}
-            <div className="inline-flex flex-wrap items-center justify-center gap-1.5 p-1.5 bg-slate-100/90 dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-2xs">
+          {/* Interactive Dual Filter Suite (Sede + Especialidad) */}
+          <div className="flex flex-col items-start lg:items-end gap-2.5">
+            {/* City Filter Segmented Control */}
+            <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-xl shadow-2xs">
               <button
                 type="button"
                 onClick={() => setSelectedCity('all')}
-                className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   selectedCity === 'all'
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-slate-800'
+                    ? 'bg-slate-900 dark:bg-indigo-600 text-white'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                Todas las Sedes ({coursesData.length})
+                Caracas y Valencia ({coursesData.length})
               </button>
               {[
-                { key: 'caracas', label: 'Caracas' },
-                { key: 'valencia', label: 'Valencia' },
-                { key: 'lechería', label: 'Lechería' },
-                { key: 'barinas', label: 'Barinas' },
-                { key: 'barquisimeto', label: 'Barquisimeto' },
-                { key: 'maracay', label: 'Maracay' },
+                { key: 'caracas', label: 'Sede Caracas' },
+                { key: 'valencia', label: 'Sede Valencia' },
               ].map((sede) => {
                 const count = countByCity(sede.key);
                 const isSelected = selectedCity === sede.key;
@@ -182,30 +236,30 @@ export default function Workshops({ onSelectCourse, onNavigateCourseView }: Work
                         recordSectionVisit('caracas-only', 'Filtro Sede: Caracas');
                       } else if (sede.key === 'valencia') {
                         recordSectionVisit('oratoria-valencia', 'Filtro Sede: Valencia');
-                      } else if (sede.key === 'barinas') {
-                        recordSectionVisit('etiqueta-only', 'Filtro Sede: Barinas');
                       }
                     }}
-                    className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       isSelected
-                        ? 'bg-indigo-600 text-white shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-slate-800'
+                        ? 'bg-slate-900 dark:bg-indigo-600 text-white'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    {sede.label}{count > 0 ? ` (${count})` : ''}
+                    {sede.label}
+                    {count > 0 ? ` (${count})` : ''}
                   </button>
                 );
               })}
             </div>
 
-            {/* Specialty Filter */}
-            <div className="inline-flex flex-wrap items-center justify-center gap-1.5">
+            {/* Specialty Filter Segmented Control */}
+            <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100/90 dark:bg-slate-900/80 border border-slate-200/70 dark:border-slate-800 rounded-xl">
               {[
-                { id: 'all', label: 'Todas las Áreas', icon: Award },
-                { id: 'ia', label: 'Inteligencia Artificial', icon: Cpu },
-                { id: 'oratoria', label: 'Oratoria y Liderazgo', icon: Mic2 },
+                { id: 'all', label: 'Los 5 Cursos', icon: Award },
+                { id: 'oratoria', label: 'Oratoria', icon: Mic2 },
+                { id: 'ventas', label: 'Ventas', icon: TrendingUp },
+                { id: 'liderazgo', label: 'Liderazgo', icon: Crown },
+                { id: 'community-ia', label: 'Community IA', icon: Cpu },
                 { id: 'atencion', label: 'Atención al Cliente', icon: Users },
-                { id: 'etiqueta', label: 'Etiqueta y Protocolo', icon: Sparkles },
               ].map((cat) => {
                 const Icon = cat.icon;
                 const active = selectedCategory === cat.id;
@@ -214,19 +268,21 @@ export default function Workshops({ onSelectCourse, onNavigateCourseView }: Work
                     key={cat.id}
                     type="button"
                     onClick={() => {
-                      setSelectedCategory(cat.id as 'all' | 'ia' | 'oratoria' | 'atencion' | 'etiqueta');
+                      setSelectedCategory(
+                        cat.id as 'all' | 'oratoria' | 'ventas' | 'liderazgo' | 'community-ia' | 'atencion'
+                      );
                       if (cat.id !== 'all') {
                         recordSectionVisit(cat.id, `Filtro Área: ${cat.label}`);
                       }
                     }}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       active
-                        ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white'
-                        : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-indigo-300'
+                        ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-2xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    <Icon className="w-3.5 h-3.5" />
-                    {cat.label}
+                    <Icon className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                    <span>{cat.label}</span>
                   </button>
                 );
               })}
@@ -236,28 +292,36 @@ export default function Workshops({ onSelectCourse, onNavigateCourseView }: Work
 
         {/* Empty State for Sedes Preparing Next Cohort Dates */}
         {filteredCourses.length === 0 && (
-          <div className="max-w-2xl mx-auto mb-10 p-8 sm:p-10 rounded-3xl bg-gradient-to-br from-sky-50/80 via-white to-indigo-50/70 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/40 border border-indigo-200/80 dark:border-slate-800 shadow-xs text-center">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-600/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto mb-4">
+          <div className="max-w-2xl mx-auto mb-10 p-8 sm:p-10 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-2xs text-center">
+            <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto mb-4">
               <MapPin className="w-6 h-6" />
             </div>
-            <span className="inline-block text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-1">
-              Sede AISO · {selectedCity === 'all' ? 'Venezuela' : selectedCity.charAt(0).toUpperCase() + selectedCity.slice(1)}
+            <span className="inline-block text-xs font-bold text-indigo-600 dark:text-indigo-400 mb-1">
+              Sede AISO ·{' '}
+              {selectedCity === 'all'
+                ? 'Venezuela'
+                : selectedCity.charAt(0).toUpperCase() + selectedCity.slice(1)}
             </span>
             <h3 className="text-2xl font-extrabold text-slate-900 dark:text-white mb-2">
-              Próxima Cohorte Presencial en {selectedCity.charAt(0).toUpperCase() + selectedCity.slice(1)}
+              Próxima Cohorte Presencial en{' '}
+              {selectedCity.charAt(0).toUpperCase() + selectedCity.slice(1)}
             </h3>
             <p className="text-sm text-slate-600 dark:text-slate-300 mb-6 leading-relaxed">
-              Estamos organizando los nuevos grupos presenciales de <strong>Oratoria, Atención al Cliente e Inteligencia Artificial Aplicada</strong> en nuestra sede de <strong>{selectedCity.charAt(0).toUpperCase() + selectedCity.slice(1)}</strong>. Regístrate en lista prioritaria o escríbenos por WhatsApp para notificarte la fecha de inicio y reservar con descuento.
+              Estamos organizando los nuevos grupos presenciales en nuestra sede de{' '}
+              <strong>{selectedCity.charAt(0).toUpperCase() + selectedCity.slice(1)}</strong>.
+              Escríbenos por WhatsApp para notificarte la próxima fecha de inicio con tarifa preferencial.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
               <a
                 href="https://wa.me/message/IIBLPHIKQJIIE1"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition-colors flex items-center justify-center gap-2 shadow-xs"
+                className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition-colors flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
               >
                 <MessageCircle className="w-4 h-4" />
-                Consultar Sede {selectedCity.charAt(0).toUpperCase() + selectedCity.slice(1)} por WhatsApp
+                <span>
+                  Consultar Sede {selectedCity.charAt(0).toUpperCase() + selectedCity.slice(1)} por WhatsApp
+                </span>
               </a>
               <button
                 type="button"
@@ -265,7 +329,7 @@ export default function Workshops({ onSelectCourse, onNavigateCourseView }: Work
                   setSelectedCity('all');
                   setSelectedCategory('all');
                 }}
-                className="w-full sm:w-auto px-5 py-3.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-indigo-400 text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+                className="w-full sm:w-auto px-5 py-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 Ver Todos los Cursos Activos
               </button>
@@ -273,62 +337,43 @@ export default function Workshops({ onSelectCourse, onNavigateCourseView }: Work
           </div>
         )}
 
-        {/* Courses Grid */}
-        <div className="grid md:grid-cols-2 gap-8 lg:gap-10">
+        {/* Modern Bento Courses Grid */}
+        <div className="grid md:grid-cols-2 gap-8 lg:gap-10 items-start">
           {filteredCourses.map((course) => {
-            const isAICourse = course.id === 'caracas-ia';
+            const hasCashOffer = Boolean(course.priceCashOffer);
+            const activePriceMode =
+              selectedPriceMode[course.id] || (hasCashOffer ? 'efectivo' : 'bcv');
+            const isSyllabusDrawerOpen = Boolean(openInlineSyllabus[course.id]);
+            const activeModuleIdx =
+              expandedSyllabusModule[course.id] === undefined
+                ? 0
+                : expandedSyllabusModule[course.id];
+
             return (
-              <div 
+              <article
                 key={course.id}
                 data-course-id={course.id}
                 data-course-title={course.title}
-                className={`bg-white dark:bg-slate-900 rounded-3xl border flex flex-col overflow-hidden transition-all duration-300 shadow-xs hover:shadow-md group ${
-                  isAICourse
-                    ? 'border-sky-300/90 dark:border-sky-500/60 hover:border-sky-500'
-                    : 'border-slate-200/90 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-500/50'
-                }`}
+                className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700/70 flex flex-col overflow-hidden transition-colors duration-200 shadow-2xs"
               >
-
-                {/* Adapted Custom Flyer Cover Header (Luminous Light Style) */}
+                {/* 1. Asymmetric Bento Vitrine Header */}
                 <CourseCoverHeader course={course} onViewFlyer={handleOpenFlyer} />
 
-                {/* Highlight Banner if present */}
-                {course.highlightBanner && (
-                  <div
-                    className={`px-6 py-2.5 flex items-center justify-between gap-2 text-xs border-b ${
-                      isAICourse
-                        ? 'bg-sky-50/70 dark:bg-sky-950/35 border-sky-200/60 dark:border-sky-800/50 text-sky-900 dark:text-sky-200'
-                        : 'bg-amber-50/60 dark:bg-amber-950/25 border-amber-200/60 dark:border-amber-800/40 text-amber-900 dark:text-amber-300'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 font-semibold">
-                      {isAICourse ? (
-                        <Sparkles className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
-                      ) : (
-                        <GraduationCap className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                      )}
-                      <span>{course.highlightBanner}</span>
-                    </div>
-                  </div>
-                )}
-
-                {/* Card Body */}
-                <div className="p-6 sm:p-8 flex flex-col flex-grow bg-white dark:bg-slate-900">
-                  {/* Schedule Variants Tab Selector (e.g. Caracas Oratoria: Jueves vs Sábados) */}
+                {/* 2. Card Interactive Bento Body */}
+                <div className="p-6 sm:p-7 flex flex-col flex-grow space-y-5">
+                  {/* Schedule Variant Switcher (e.g., Caracas Oratoria: Martes/Jueves vs Sábados) */}
                   {course.scheduleVariants && course.scheduleVariants.length > 0 && (
-                    <div className="mb-5 p-3.5 rounded-2xl bg-gradient-to-r from-indigo-50/90 via-amber-50/60 to-indigo-50/90 dark:from-indigo-950/60 dark:via-slate-800/70 dark:to-indigo-950/60 border-2 border-indigo-200/80 dark:border-indigo-800/70 shadow-sm">
-                      <div className="flex items-center justify-between gap-2 mb-2.5">
-                        <span className="text-[11px] font-black uppercase tracking-[0.14em] text-indigo-800 dark:text-indigo-300 flex items-center gap-1.5">
-                          <Calendar className="w-3.5 h-3.5 text-amber-500" />
-                          Selecciona tu modalidad en Caracas:
-                        </span>
-                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300">
-                          2 Grupos Disponibles
+                    <div className="p-1.5 rounded-2xl bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70">
+                      <div className="flex items-center justify-between px-2.5 pt-1 pb-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                        <span>Selecciona modalidad o grupo en {course.city}:</span>
+                        <span className="text-indigo-600 dark:text-indigo-400 tabular-nums">
+                          {course.scheduleVariants.length} opciones
                         </span>
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                         {course.scheduleVariants.map((variant) => {
-                          const activeVariantId = selectedVariants[course.id] || course.scheduleVariants![0].id;
+                          const activeVariantId =
+                            selectedVariants[course.id] || course.scheduleVariants![0].id;
                           const isSelected = activeVariantId === variant.id;
                           return (
                             <button
@@ -340,33 +385,28 @@ export default function Workshops({ onSelectCourse, onNavigateCourseView }: Work
                                   [course.id]: variant.id,
                                 }))
                               }
-                              className={`text-left px-3.5 py-2.5 rounded-xl border transition-all duration-200 flex items-center justify-between gap-2 ${
+                              className={`text-left px-3.5 py-2.5 rounded-xl transition-all cursor-pointer flex items-center justify-between gap-2 ${
                                 isSelected
-                                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-500/20 ring-2 ring-amber-400/70'
-                                  : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-600'
+                                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs border border-indigo-200/90 dark:border-indigo-700'
+                                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                               }`}
                             >
-                              <div>
-                                <div className="text-xs sm:text-sm font-black tracking-tight flex items-center gap-1.5">
-                                  <span>{variant.id === 'sabado' ? '🔥' : '📅'}</span>
-                                  <span>{variant.tabLabel}</span>
-                                </div>
-                                <div
-                                  className={`text-[11px] font-semibold mt-0.5 ${
-                                    isSelected ? 'text-indigo-100' : 'text-slate-500 dark:text-slate-400'
-                                  }`}
-                                >
+                              <div className="min-w-0">
+                                <span className="text-xs font-extrabold block truncate">
+                                  {variant.tabLabel}
+                                </span>
+                                <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate tabular-nums">
                                   {variant.shortLabel} · {variant.schedule}
-                                </div>
+                                </span>
                               </div>
                               <div
                                 className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 border ${
                                   isSelected
-                                    ? 'bg-amber-400 border-amber-300 text-slate-950'
+                                    ? 'bg-indigo-600 border-indigo-600 text-white'
                                     : 'border-slate-300 dark:border-slate-600'
                                 }`}
                               >
-                                {isSelected && <CheckCircle2 className="w-3 h-3 stroke-[3]" />}
+                                {isSelected && <CheckCircle2 className="w-3 h-3" />}
                               </div>
                             </button>
                           );
@@ -375,234 +415,299 @@ export default function Workshops({ onSelectCourse, onNavigateCourseView }: Work
                     </div>
                   )}
 
-                  {/* Key Metadata Clean Light Grid with Upgraded Executive Typography */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 sm:p-5 mb-5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800">
-                    <div className="flex items-start gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-indigo-100/80 dark:bg-indigo-950/80 border border-indigo-200/80 dark:border-indigo-800 text-indigo-700 dark:text-indigo-400 flex items-center justify-center shrink-0 mt-0.5">
-                        <Calendar className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-indigo-600 dark:text-indigo-400 block">
-                          Inicio y Fechas
+                  {/* Executive 2x2 Bento Summary Grid (Start Date, Schedule, Venue, Investment) */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 rounded-2xl border border-slate-200/90 dark:border-slate-800 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80 dark:divide-slate-800 overflow-hidden bg-slate-50/50 dark:bg-slate-900/50">
+                    {/* Left Column: Schedule & Venue Bento Cells */}
+                    <div className="divide-y divide-slate-200/80 dark:divide-slate-800 flex flex-col justify-between">
+                      <div className="p-4 space-y-1">
+                        <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 block">
+                          01. Fecha y Sesiones
                         </span>
-                        <span className="font-display text-base sm:text-[17px] font-black tracking-tight text-slate-900 dark:text-white block mt-0.5 leading-snug">
+                        <span className="font-display text-sm sm:text-base font-extrabold text-slate-900 dark:text-white block tabular-nums">
                           {course.startDate}
                         </span>
-                        <span className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 block mt-0.5 leading-snug">
+                        <span className="text-xs text-slate-600 dark:text-slate-400 block leading-snug">
                           {course.dates}
                         </span>
                       </div>
-                    </div>
 
-                    <div className="flex items-start gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-amber-100/80 dark:bg-amber-950/80 border border-amber-200/80 dark:border-amber-800 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
-                        <Clock className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-amber-700 dark:text-amber-400 block">
-                          Horario y Duración
+                      <div className="p-4 space-y-1">
+                        <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">
+                          02. Horario y Sede
                         </span>
-                        <span className="font-display text-sm sm:text-base font-black tracking-tight text-slate-900 dark:text-white block mt-0.5 leading-snug">
-                          {course.schedule}
+                        <span className="font-display text-xs sm:text-sm font-bold text-slate-900 dark:text-white block tabular-nums">
+                          {course.schedule} ({course.duration})
                         </span>
-                        <span className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 block mt-0.5">
-                          {course.duration}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3 sm:col-span-2 pt-3 border-t border-slate-200/80 dark:border-slate-700/60">
-                      <div className="w-8 h-8 rounded-lg bg-sky-100/80 dark:bg-sky-950/80 text-sky-700 dark:text-sky-400 flex items-center justify-center shrink-0">
-                        <MapPin className="w-4 h-4" />
-                      </div>
-                      <div className="text-xs sm:text-sm">
-                        <span className="font-extrabold uppercase tracking-wider text-[11px] text-slate-500 dark:text-slate-400 mr-2">
-                          Sede:
-                        </span>
-                        <span className="font-display font-extrabold text-slate-900 dark:text-white">
+                        <span className="text-xs text-slate-600 dark:text-slate-400 block truncate">
                           {course.venue}
                         </span>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Description */}
-                  <p className="text-sm text-slate-600 dark:text-slate-300 mb-6 leading-relaxed">
-                    {course.description}
-                  </p>
+                    {/* Right Column: Interactive Investment Bento Cell */}
+                    <div className="p-4 flex flex-col justify-between bg-white dark:bg-slate-900">
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                            03. Inversión
+                          </span>
+                          {hasCashOffer && (
+                            <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700">
+                              <button
+                                type="button"
+                                onClick={() => handlePriceModeChange(course, 'efectivo')}
+                                className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
+                                  activePriceMode === 'efectivo'
+                                    ? 'bg-emerald-600 text-white'
+                                    : 'text-slate-600 dark:text-slate-400'
+                                }`}
+                              >
+                                Efectivo
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handlePriceModeChange(course, 'bcv')}
+                                className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
+                                  activePriceMode === 'bcv'
+                                    ? 'bg-slate-900 dark:bg-indigo-600 text-white'
+                                    : 'text-slate-600 dark:text-slate-400'
+                                }`}
+                              >
+                                Tasa BCV
+                              </button>
+                            </div>
+                          )}
+                        </div>
 
-                  {/* Pricing and Offers Highlight Box with Upgraded Display Typography */}
-                  <div className="mb-6 p-5 rounded-2xl bg-gradient-to-br from-slate-50 via-white to-indigo-50/50 dark:from-slate-800/90 dark:via-slate-900 dark:to-indigo-950/30 border border-slate-200/90 dark:border-slate-800 shadow-2xs">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-indigo-600 dark:text-indigo-400 block">
-                          Inversión del Programa
-                        </span>
-                        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                          Certificado Oficial AISO Incluido
-                        </span>
+                        <div className="flex items-baseline gap-2">
+                          <span className="font-display text-3xl sm:text-4xl font-black tracking-tight text-slate-900 dark:text-white tabular-nums">
+                            {hasCashOffer && activePriceMode === 'efectivo'
+                              ? course.priceCashOffer
+                              : course.priceStandard}
+                          </span>
+                          {hasCashOffer && activePriceMode === 'efectivo' ? (
+                            <span className="text-xs font-semibold text-slate-400 line-through tabular-nums">
+                              {course.priceStandard} BCV
+                            </span>
+                          ) : (
+                            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                              Tasa Oficial BCV
+                            </span>
+                          )}
+                        </div>
+
+                        <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">
+                          {hasCashOffer && activePriceMode === 'efectivo'
+                            ? `Promoción en efectivo · Valor BCV: ${course.priceStandard}`
+                            : `Pagadero en bolívares a tasa BCV${
+                                course.priceCashOffer ? ` (${course.priceCashOffer} en efectivo)` : ''
+                              }`}
+                        </p>
                       </div>
-                      <div className="flex items-baseline gap-2">
-                        <span className="font-display text-3xl sm:text-4xl font-black tracking-tight text-slate-900 dark:text-white tabular-nums">
-                          {course.priceStandard}
+
+                      <div className="pt-3 mt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px]">
+                        <span className="text-slate-500 dark:text-slate-400">
+                          {course.registrationFee ? 'Inscripción:' : 'Certificado:'}
                         </span>
-                        <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                          Tasa BCV
+                        <span className="font-bold text-indigo-700 dark:text-indigo-300 tabular-nums">
+                          {course.registrationFee || 'Oficial AISO Incluido'}
                         </span>
                       </div>
                     </div>
-
-                    {course.priceCashOffer && (
-                      <div className="flex items-center justify-between pt-3 mt-3 border-t border-slate-200/80 dark:border-slate-700/70">
-                        <span className="text-xs sm:text-sm font-extrabold text-emerald-700 dark:text-emerald-400 uppercase tracking-wide">
-                          Oferta especial en efectivo
-                        </span>
-                        <span className="font-display font-black text-emerald-700 dark:text-emerald-300 tabular-nums text-base sm:text-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/70 px-3 py-1 rounded-xl">
-                          {course.priceCashOffer} en efectivo
-                        </span>
-                      </div>
-                    )}
-
-                    {course.reservationNote && (
-                      <div className="text-xs sm:text-[13px] font-extrabold text-indigo-700 dark:text-indigo-300 pt-2.5 mt-1">
-                        {course.reservationNote}
-                      </div>
-                    )}
-
-                    {course.creditOption && (
-                      <div className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 pt-2 mt-1">
-                        <strong className="font-extrabold text-indigo-600 dark:text-indigo-400">Credi AISO:</strong> {course.creditOption}
-                      </div>
-                    )}
-
-                    {course.registrationFee && (
-                      <div className="text-xs font-semibold text-slate-600 dark:text-slate-400 pt-1.5">
-                        Inscripción: <strong className="text-slate-900 dark:text-white">{course.registrationFee}</strong>
-                      </div>
-                    )}
                   </div>
 
-                  {/* Highlights Checklist */}
-                  <div className="mb-6 flex-grow">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white mb-3">
-                      {isAICourse ? '¿Qué aprenderás a construir en clases?' : 'Lo que dominarás en este programa:'}
-                    </h4>
-                    <ul className="space-y-2.5">
-                      {course.features.map((feature, i) => (
-                        <li key={i} className="flex items-start gap-2.5">
-                          <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                          <span className="text-slate-700 dark:text-slate-300 text-xs leading-snug">{feature}</span>
-                        </li>
+                  {/* Executive Summary & Top 3 Outcomes */}
+                  <div className="space-y-3">
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                      {course.description}
+                    </p>
+
+                    <div className="grid grid-cols-1 gap-1.5 pt-1">
+                      {course.features.slice(0, 3).map((feature, i) => (
+                        <div key={i} className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300">
+                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                          <span className="leading-snug">{feature}</span>
+                        </div>
                       ))}
-                    </ul>
+                    </div>
+                  </div>
 
-                    {course.requirements && course.requirements.length > 0 && (
-                      <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800">
-                        <h5 className="text-xs font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-1.5">
-                          <Laptop className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
-                          Requisitos y equipamiento:
-                        </h5>
-                        <ul className="space-y-1.5">
-                          {course.requirements.slice(0, 3).map((req, rIdx) => (
-                            <li key={rIdx} className="text-xs text-slate-600 dark:text-slate-300 flex items-start gap-2">
-                              <span className="text-sky-600 dark:text-sky-400 font-bold">·</span>
-                              <span>{req}</span>
-                            </li>
-                          ))}
-                        </ul>
+                  {/* 3. INTERACTIVE COLLAPSIBLE SYLLABUS EXPLORER (INLINE BENTO ACCORDION) */}
+                  <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 overflow-hidden bg-slate-50/60 dark:bg-slate-800/30">
+                    {/* Accordion Header Bar */}
+                    <div className="px-4 py-3 flex items-center justify-between gap-2 bg-white dark:bg-slate-900 border-b border-slate-200/70 dark:border-slate-800">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleInlineSyllabus(course)}
+                        className="flex items-center gap-2 text-left text-xs font-extrabold text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
+                      >
+                        <BookOpen className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                        <span>
+                          Pensum Interactivo ({course.syllabus.length}{' '}
+                          {course.syllabus.length === 1 ? 'Sesión' : 'Módulos'})
+                        </span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
+                            isSyllabusDrawerOpen ? 'rotate-180 text-indigo-600' : ''
+                          }`}
+                        />
+                      </button>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenSyllabusModal(course)}
+                          className="text-[11px] font-semibold text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          Ficha completa
+                        </button>
+                        <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">
+                          ·
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenFlyer(course)}
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer whitespace-nowrap"
+                        >
+                          <ImageIcon className="w-3 h-3" />
+                          <span>Flyer</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Collapsible Module Tabs & Content */}
+                    {isSyllabusDrawerOpen && (
+                      <div className="divide-y divide-slate-200/70 dark:divide-slate-800">
+                        {course.syllabus.map((cls, idx) => {
+                          const isModuleExpanded = activeModuleIdx === idx;
+                          return (
+                            <div key={idx} className="bg-white/70 dark:bg-slate-900/60">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleModuleItem(course, idx, cls.title)}
+                                className="w-full px-4 py-2.5 text-left flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
+                              >
+                                <div className="flex items-baseline gap-2 min-w-0">
+                                  <span className="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400 tabular-nums shrink-0">
+                                    0{idx + 1}.
+                                  </span>
+                                  <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                                    {cls.title}
+                                  </span>
+                                </div>
+                                <ChevronDown
+                                  className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-150 ${
+                                    isModuleExpanded ? 'rotate-180 text-indigo-600' : ''
+                                  }`}
+                                />
+                              </button>
+
+                              {isModuleExpanded && (
+                                <div className="px-4 pb-3.5 pt-1 pl-9 space-y-1.5">
+                                  {cls.subtitle && (
+                                    <p className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">
+                                      {cls.subtitle}
+                                    </p>
+                                  )}
+                                  <ul className="space-y-1">
+                                    {cls.points.map((pt, pIdx) => (
+                                      <li
+                                        key={pIdx}
+                                        className="text-xs text-slate-600 dark:text-slate-300 flex items-start gap-2 leading-snug"
+                                      >
+                                        <span className="text-indigo-500 font-bold">·</span>
+                                        <span>{pt}</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {course.coursePractice && (
+                      <div className="p-3.5 rounded-2xl bg-sky-50/75 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/50 space-y-1">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-sky-700 dark:text-sky-300">
+                          <Target className="w-3.5 h-3.5 shrink-0" />
+                          <span>Práctica del curso</span>
+                        </span>
+                        <p className="text-xs font-medium text-slate-700 dark:text-slate-200 leading-snug">
+                          {course.coursePractice}
+                        </p>
                       </div>
                     )}
                   </div>
 
-                  {/* Dual Quick Buttons: Ver Pensum + Ver Flyer Completo */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4">
-                    <button
-                      type="button"
-                      onClick={() => handleOpenSyllabus(course)}
-                      className="py-2.5 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200/80 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <BookOpen className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                      <span>Ver Pensum ({course.syllabus.length} Clases)</span>
-                      <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleOpenFlyer(course)}
-                      className="py-2.5 px-3.5 rounded-xl bg-indigo-50/90 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/60 text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <ImageIcon className="w-3.5 h-3.5 shrink-0" />
-                      <span>Ver Flyer Completo</span>
-                    </button>
-                  </div>
-
-                  {/* Actions: WhatsApp FIRST, then Comprar Ahora en la Web, then Pre-Inscripcion */}
-                  <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
-                    <div className="flex flex-col sm:flex-row items-center gap-2.5">
+                  {/* 4. STREAMLINED CONVERSION ACTION BAR */}
+                  <div className="pt-3 mt-auto space-y-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <a
                         href={getWhatsAppMessage(course)}
                         target="_blank"
                         rel="noreferrer"
-                        className="w-full sm:flex-1 py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold shadow-xs transition-all text-center flex items-center justify-center gap-1.5"
+                        className="py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-extrabold shadow-2xs transition-colors text-center flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
                       >
                         <MessageCircle className="w-4 h-4 shrink-0" />
                         <span>Inscribirme por WhatsApp</span>
                       </a>
+
                       <button
                         type="button"
                         onClick={() => setCheckoutCourse(course)}
-                        className="w-full sm:flex-1 py-3.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white text-xs sm:text-sm font-extrabold shadow-xs transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+                        className="py-3.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white text-xs sm:text-sm font-extrabold shadow-2xs transition-colors flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         <CreditCard className="w-4 h-4 text-amber-400 dark:text-white shrink-0" />
                         <span>Comprar Ahora en la Web</span>
                       </button>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+
+                    <div className="flex items-center justify-between gap-2 pt-1 px-1 text-xs">
                       <button
                         type="button"
                         onClick={() => handleEnrollClick(course.id)}
-                        className="w-full py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-indigo-500/60 hover:text-indigo-700 dark:hover:text-indigo-400 text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <GraduationCap className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                        <span>Pre-Inscripción Web</span>
+                        <GraduationCap className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                        <span>Formulario de pre-inscripción</span>
                       </button>
+
                       {onNavigateCourseView && (
                         <button
                           type="button"
                           onClick={() => {
-                            const targetView = getExclusiveViewForCourse(course.id);
+                            const targetView = getExclusiveViewForCourse(course);
                             onNavigateCourseView(targetView);
                           }}
-                          className="w-full py-2.5 px-3 rounded-xl border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/60 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 transition-colors inline-flex items-center gap-1 cursor-pointer"
                         >
-                          <span>Ir a Sección del Curso</span>
-                          <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+                          <span>Explorar página del curso</span>
+                          <ArrowUpRight className="w-3.5 h-3.5" />
                         </button>
                       )}
                     </div>
                   </div>
-
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
-
       </div>
 
       {/* Syllabus & Full Original Flyer Modal */}
       {activeModalCourse && (
-        <div 
+        <div
           data-course-id={activeModalCourse.id}
           data-course-title={activeModalCourse.title}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/75 backdrop-blur-xs animate-in fade-in duration-200"
           onClick={() => setActiveModalCourse(null)}
         >
-          <div 
+          <div
             className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Modal Header with Tab Switcher (Flyer Original Completo | Pensum y Requisitos) */}
+            {/* Modal Header with Tab Switcher */}
             <div className="p-5 sm:p-6 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
               <div className="flex items-start justify-between gap-4 mb-4">
                 <div>
@@ -634,7 +739,6 @@ export default function Workshops({ onSelectCourse, onNavigateCourseView }: Work
                 </button>
               </div>
 
-              {/* Segmented Switcher: Flyer Original vs Pensum Detallado + Direct WhatsApp CTA */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="inline-flex items-center gap-1 p-1 bg-slate-200/80 dark:bg-slate-900 border border-slate-300/60 dark:border-slate-800 rounded-xl">
                   <button
@@ -679,7 +783,6 @@ export default function Workshops({ onSelectCourse, onNavigateCourseView }: Work
             <div className="p-6 overflow-y-auto space-y-6 flex-grow bg-white dark:bg-slate-900">
               {modalTab === 'flyer' ? (
                 <div className="flex flex-col items-center">
-                  {/* Original Uncropped Flyer Image */}
                   <div className="w-full rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-center p-3">
                     <img
                       src={activeModalCourse.image}
@@ -690,25 +793,37 @@ export default function Workshops({ onSelectCourse, onNavigateCourseView }: Work
                   </div>
 
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-3 text-center">
-                    Flyer oficial del programa · Haz clic en la pestaña <strong>Pensum y Requisitos</strong> para ver el desglose completo por clase.
+                    Flyer oficial del programa · Haz clic en la pestaña{' '}
+                    <strong>Pensum y Requisitos</strong> para ver el desglose completo por clase.
                   </p>
                 </div>
               ) : (
                 <>
                   <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 grid sm:grid-cols-3 gap-4 text-xs">
                     <div>
-                      <span className="font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">Fechas programadas</span>
-                      <span className="text-slate-900 dark:text-white font-medium">{activeModalCourse.dates}</span>
+                      <span className="font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">
+                        Fechas programadas
+                      </span>
+                      <span className="text-slate-900 dark:text-white font-medium">
+                        {activeModalCourse.dates}
+                      </span>
                     </div>
                     <div>
-                      <span className="font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">Horario de clases</span>
-                      <span className="text-slate-900 dark:text-white font-medium">{activeModalCourse.schedule}</span>
+                      <span className="font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">
+                        Horario de clases
+                      </span>
+                      <span className="text-slate-900 dark:text-white font-medium">
+                        {activeModalCourse.schedule}
+                      </span>
                     </div>
                     <div>
-                      <span className="font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">Inversión</span>
+                      <span className="font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">
+                        Inversión
+                      </span>
                       <span className="text-slate-900 dark:text-white font-bold font-mono tabular-nums block">
                         {activeModalCourse.priceStandard} BCV
-                        {activeModalCourse.priceCashOffer && ` (${activeModalCourse.priceCashOffer} ef.)`}
+                        {activeModalCourse.priceCashOffer &&
+                          ` (${activeModalCourse.priceCashOffer} ef.)`}
                       </span>
                       {activeModalCourse.reservationNote && (
                         <span className="text-[11px] text-indigo-600 dark:text-indigo-400 font-semibold block mt-0.5">
@@ -718,7 +833,6 @@ export default function Workshops({ onSelectCourse, onNavigateCourseView }: Work
                     </div>
                   </div>
 
-                  {/* Requirements & Equipment Block */}
                   {activeModalCourse.requirements && activeModalCourse.requirements.length > 0 && (
                     <div className="p-5 rounded-xl bg-sky-50/60 dark:bg-sky-950/25 border border-sky-200/80 dark:border-sky-800/60">
                       <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
@@ -727,7 +841,10 @@ export default function Workshops({ onSelectCourse, onNavigateCourseView }: Work
                       </h4>
                       <ul className="space-y-2">
                         {activeModalCourse.requirements.map((req, idx) => (
-                          <li key={idx} className="text-xs text-slate-700 dark:text-slate-300 flex items-start gap-2 leading-relaxed">
+                          <li
+                            key={idx}
+                            className="text-xs text-slate-700 dark:text-slate-300 flex items-start gap-2 leading-relaxed"
+                          >
                             <span className="text-sky-600 dark:text-sky-400 font-bold">·</span>
                             <span>{req}</span>
                           </li>
@@ -744,10 +861,7 @@ export default function Workshops({ onSelectCourse, onNavigateCourseView }: Work
 
                     <div className="divide-y divide-slate-200 dark:divide-slate-800 border-t border-b border-slate-200 dark:border-slate-800">
                       {activeModalCourse.syllabus.map((cls, idx) => (
-                        <div 
-                          key={idx}
-                          className="py-4"
-                        >
+                        <div key={idx} className="py-4">
                           <div className="flex items-baseline gap-2.5 mb-1">
                             <span className="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400 tabular-nums shrink-0">
                               0{idx + 1}.
@@ -763,7 +877,10 @@ export default function Workshops({ onSelectCourse, onNavigateCourseView }: Work
                           )}
                           <ul className="space-y-1.5 pl-6">
                             {cls.points.map((pt, pIdx) => (
-                              <li key={pIdx} className="text-xs text-slate-600 dark:text-slate-300 flex items-start gap-2">
+                              <li
+                                key={pIdx}
+                                className="text-xs text-slate-600 dark:text-slate-300 flex items-start gap-2"
+                              >
                                 <span className="text-slate-400">·</span>
                                 <span>{pt}</span>
                               </li>
@@ -777,7 +894,7 @@ export default function Workshops({ onSelectCourse, onNavigateCourseView }: Work
               )}
             </div>
 
-            {/* Modal Footer: WhatsApp FIRST */}
+            {/* Modal Footer */}
             <div className="p-4 sm:p-6 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 flex flex-wrap items-center justify-between gap-3">
               <div className="text-xs text-slate-500 dark:text-slate-400">
                 Cupos limitados para garantizar atención personalizada en cada sesión.
@@ -813,7 +930,6 @@ export default function Workshops({ onSelectCourse, onNavigateCourseView }: Work
                 </button>
               </div>
             </div>
-
           </div>
         </div>
       )}
@@ -823,7 +939,6 @@ export default function Workshops({ onSelectCourse, onNavigateCourseView }: Work
         onClose={() => setCheckoutCourse(null)}
         course={checkoutCourse}
       />
-
     </section>
   );
 }

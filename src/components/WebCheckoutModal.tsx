@@ -45,54 +45,27 @@ export function getCourseCheckoutPricing(course: Workshop | null): CheckoutPrici
     return {
       reservationUsd: 5,
       reservationTitle: 'Pagar Reserva / Inscripción',
-      reservationSubtitle: 'Asegura tu cupo en la cohorte actual',
-      fullUsd: 100,
-      fullTitle: 'Pagar Monto Completo',
-      fullSubtitle: 'Inversión total del programa',
+      reservationSubtitle: 'Asegura tu cupo en Preventa 2027 (+ guía de estudio gratis)',
+      fullUsd: 130,
+      fullTitle: 'Pagar Monto Completo (Tasa BCV)',
+      fullSubtitle: 'Preventa hasta 25 dic. 2026: $130 USD a tasa BCV (o $100 en efectivo en sede)',
     };
   }
 
-  if (course.id === 'caracas-ia') {
-    return {
-      reservationUsd: 5,
-      reservationTitle: 'Pagar Reserva de Cupo',
-      reservationSubtitle: 'Monto deducible del total del curso (Promo Black Friday)',
-      fullUsd: 125,
-      fullTitle: 'Pagar Monto Completo (Black Friday)',
-      fullSubtitle: 'Inversión total del curso a tasa oficial BCV (Antes $140)',
-    };
-  }
-
-  if (course.id === 'caracas-oratoria') {
+  if (
+    course.id === 'oratoria-2027' ||
+    course.id === 'ventas-2027' ||
+    course.id === 'liderazgo-2027' ||
+    course.id === 'community-ia-2027' ||
+    course.id === 'atencion-2027'
+  ) {
     return {
       reservationUsd: 5,
       reservationTitle: 'Pagar Reserva / Inscripción',
-      reservationSubtitle: 'Inscripción formal para asegurar tu cupo',
-      fullUsd: 125,
-      fullTitle: 'Pagar Monto Completo',
-      fullSubtitle: 'Inversión total del curso ($125 con inscripción incluida)',
-    };
-  }
-
-  if (course.id === 'valencia-oratoria') {
-    return {
-      reservationUsd: 5,
-      reservationTitle: 'Pagar Reserva / Inscripción',
-      reservationSubtitle: 'Inscripción formal para asegurar tu cupo',
-      fullUsd: 90,
-      fullTitle: 'Pagar Monto Completo',
-      fullSubtitle: 'Curso completo ($85) + Inscripción ($5)',
-    };
-  }
-
-  if (course.id === 'caracas-atencion' || course.id === 'valencia-atencion') {
-    return {
-      reservationUsd: 5,
-      reservationTitle: 'Pagar Reserva / Inscripción',
-      reservationSubtitle: 'Reserva tu cupo hoy (deducible de los $45)',
-      fullUsd: 45,
-      fullTitle: 'Pagar Monto Completo',
-      fullSubtitle: 'Inversión total de las 3 clases (inscripción incluida)',
+      reservationSubtitle: 'Asegura tu cupo en Preventa 2027 (incluye guía de estudio gratis)',
+      fullUsd: 130,
+      fullTitle: 'Pagar Monto Completo (Tasa BCV)',
+      fullSubtitle: 'Preventa hasta el 25 de dic. 2026: $130 USD a tasa BCV (o $100 USD en efectivo)',
     };
   }
 
@@ -108,11 +81,11 @@ export function getCourseCheckoutPricing(course: Workshop | null): CheckoutPrici
   }
 
   // Fallback for any other course
-  const parsedStandard = Number((course.priceStandard || '100').replace(/[^0-9.]/g, '')) || 100;
+  const parsedStandard = Number((course.priceStandard || '130').replace(/[^0-9.]/g, '')) || 130;
   return {
     reservationUsd: 5,
     reservationTitle: 'Pagar Reserva / Inscripción',
-    reservationSubtitle: 'Asegura tu cupo en la cohorte actual',
+    reservationSubtitle: 'Asegura tu cupo en Preventa 2027',
     fullUsd: parsedStandard,
     fullTitle: 'Pagar Monto Completo',
     fullSubtitle: 'Inversión total del programa',

@@ -25,9 +25,13 @@ export interface CourseScheduleVariant {
 
 export interface Workshop {
   id: string;
+  viewKey: string;
+  category: 'oratoria' | 'ventas' | 'liderazgo' | 'community-ia' | 'atencion';
+  calendarDay: string;
+  calendarDayName: string;
   title: string;
   subtitle?: string;
-  city: 'Caracas' | 'Valencia' | 'Maracay' | 'Lechería' | 'Barinas' | 'Barquisimeto' | 'Corporativo';
+  city: 'Caracas y Valencia' | 'Caracas' | 'Valencia' | 'Maracay' | 'Lechería' | 'Barinas' | 'Barquisimeto' | 'Corporativo';
   venue: string;
   badgeText: string;
   badgeColor: string;
@@ -50,6 +54,7 @@ export interface Workshop {
   creditOption?: string;
   description: string;
   features: string[];
+  coursePractice: string;
   requirements?: string[];
   whatsappMessageText?: string;
   syllabus: CourseClass[];

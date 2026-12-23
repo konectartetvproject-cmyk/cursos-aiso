@@ -87,16 +87,20 @@ export interface AnalyticsSummary {
 }
 
 export const SECTION_LABELS: Record<string, string> = {
-  home: 'Inicio / Portada Principal',
-  'ia-only': 'Curso Exclusivo: Inteligencia Artificial (?curso=ia)',
-  'oratoria-caracas': 'Curso Exclusivo: Oratoria Caracas (?curso=oratoria-caracas)',
-  'oratoria-valencia': 'Curso Exclusivo: Oratoria Valencia (?curso=oratoria-valencia)',
-  'oratoria-only': 'Curso Exclusivo: Oratoria General (?curso=oratoria)',
-  'atencion-only': 'Curso Exclusivo: Atención al Cliente (?curso=atencion)',
+  home: 'Inicio / Portada Principal (Preventa 2027)',
+  'arma-tu-curso': 'Configurador: Arma tu Curso de Oratoria (?curso=arma-tu-curso)',
+  'ventas-only': 'Curso Exclusivo 2027: Ventas de Alto Impacto (?curso=ventas)',
+  'liderazgo-only': 'Curso Exclusivo 2027: Liderazgo de Alto Impacto (?curso=liderazgo)',
+  'cm-ia-only': 'Curso Exclusivo 2027: Community Manager IA Expert (?curso=community-manager-ia)',
+  'ia-only': 'Curso Exclusivo 2027: Community Manager IA Expert (?curso=ia)',
+  'oratoria-caracas': 'Curso Exclusivo 2027: Oratoria Caracas y Valencia (?curso=oratoria-caracas)',
+  'oratoria-valencia': 'Curso Exclusivo 2027: Oratoria Valencia Auditorio AISO (?curso=oratoria-valencia)',
+  'oratoria-only': 'Curso Exclusivo 2027: Oratoria General (?curso=oratoria)',
+  'atencion-only': 'Curso Exclusivo 2027: Atención al Cliente (?curso=atencion)',
   'etiqueta-only': 'Curso Exclusivo: Etiqueta y Protocolo Barinas (?curso=etiqueta)',
-  'caracas-only': 'Cursos Exclusivos: Sede Caracas (?sede=caracas)',
+  'caracas-only': 'Cursos Exclusivos 2027: Sede Caracas (?sede=caracas)',
   'instagram-bio': 'Enlace Perfil de Instagram (?ig=aiso)',
-  workshops: 'Catálogo General de Cursos (#talleres)',
+  workshops: 'Catálogo General de Cursos 2027 (#talleres)',
   registration: 'Formulario de Inscripciones (#inscripciones)',
   corporate: 'Formación Corporativa Empresas (#corporativo)',
   about: 'Metodología AISO (#nosotros)',
@@ -104,7 +108,7 @@ export const SECTION_LABELS: Record<string, string> = {
   faq: 'Preguntas Frecuentes (#faq)',
   testimonials: 'Testimonios (#testimonios)',
   students: 'Portal de Estudiantes: Oratoria',
-  'students-ia': 'Portal de Estudiantes: Curso IA',
+  'students-ia': 'Portal de Estudiantes: Community Manager IA',
   verification: 'Validación de Certificados',
   privacy: 'Política de Privacidad',
 };
@@ -114,8 +118,9 @@ export function getSectionLabel(sectionKey: string): string {
 }
 
 /**
- * Resolves the specific individual course section key ('ia-only', 'oratoria-caracas',
- * 'oratoria-valencia', 'atencion-only', 'etiqueta-only', 'caracas-only', 'instagram-bio', 'corporate')
+ * Resolves the specific individual course section key ('ventas-only', 'liderazgo-only', 'cm-ia-only',
+ * 'ia-only', 'oratoria-caracas', 'oratoria-valencia', 'atencion-only', 'etiqueta-only',
+ * 'caracas-only', 'instagram-bio', 'corporate', 'arma-tu-curso')
  * from a course ID, course title, or WhatsApp URL text.
  */
 export function resolveCourseSectionKey(
@@ -132,6 +137,16 @@ export function resolveCourseSectionKey(
   const q = decoded.toLowerCase();
 
   if (
+    q.includes('arma-tu-curso') ||
+    q.includes('arma tu curso') ||
+    q.includes('armé mi curso') ||
+    q.includes('arme mi curso') ||
+    q.includes('curso personalizado')
+  ) {
+    return 'arma-tu-curso';
+  }
+
+  if (
     q.includes('barinas-etiqueta') ||
     q.includes('etiqueta-only') ||
     q.includes('etiqueta') ||
@@ -141,6 +156,36 @@ export function resolveCourseSectionKey(
     q === 'barinas'
   ) {
     return 'etiqueta-only';
+  }
+
+  if (
+    q.includes('ventas-2027') ||
+    q.includes('ventas-only') ||
+    q.includes('ventas de alto impacto') ||
+    q.includes('curso=ventas') ||
+    q === 'ventas'
+  ) {
+    return 'ventas-only';
+  }
+
+  if (
+    q.includes('liderazgo-2027') ||
+    q.includes('liderazgo-only') ||
+    q.includes('liderazgo de alto impacto') ||
+    q.includes('curso=liderazgo') ||
+    q === 'liderazgo'
+  ) {
+    return 'liderazgo-only';
+  }
+
+  if (
+    q.includes('community-ia-2027') ||
+    q.includes('cm-ia-only') ||
+    q.includes('community manager') ||
+    q.includes('community-manager-ia') ||
+    q.includes('community-ia')
+  ) {
+    return 'cm-ia-only';
   }
 
   if (
@@ -163,6 +208,7 @@ export function resolveCourseSectionKey(
   }
 
   if (
+    q.includes('oratoria-2027') ||
     q.includes('caracas-oratoria') ||
     q.includes('oratoria-caracas') ||
     (q.includes('oratoria') && q.includes('caracas')) ||
@@ -172,6 +218,7 @@ export function resolveCourseSectionKey(
   }
 
   if (
+    q.includes('atencion-2027') ||
     q.includes('caracas-atencion') ||
     q.includes('valencia-atencion') ||
     q.includes('atencion-only') ||
@@ -263,50 +310,97 @@ export interface MetaCourseCatalogMeta {
 
 export function getMetaCourseCatalogParams(sectionOrCourseKey: string): MetaCourseCatalogMeta {
   const resolved = resolveCourseSectionKey(sectionOrCourseKey, sectionOrCourseKey || 'home');
-  if (resolved === 'oratoria-caracas') {
+  if (resolved === 'arma-tu-curso') {
     return {
-      content_ids: ['caracas-oratoria'],
+      content_ids: ['oratoria-2027', 'arma-tu-curso'],
       content_name:
-        'Curso de Oratoria en Caracas · C.C. Millennium Mall (Inicia Martes 08 de Diciembre)',
+        'Arma tu Curso de Oratoria Personalizado ($50 USD/hora · Mínimo 2 horas · 1 a 30 personas)',
       content_category: 'oratoria-caracas',
       content_type: 'product',
       value: 100,
       currency: 'USD',
-      sede: 'C.C. Millennium Mall, Caracas · Sede AISO',
-      fecha_inicio: 'Martes 08 de Diciembre',
-      horario: 'Martes y Jueves de 9:30 a.m. a 1:00 p.m.',
+      sede: 'C.C. Millennium Mall Caracas / Urb. La Viña Auditorio AISO Valencia / In-Company / Online',
+      fecha_inicio: 'Fechas a elección en Calendario Interactivo',
+      horario: 'Horario personalizado (Mínimo 2 horas a $50/h)',
     };
   }
-  if (resolved === 'ia-only') {
+  if (resolved === 'oratoria-caracas') {
     return {
-      content_ids: ['caracas-ia'],
-      content_name: 'Curso Práctico: Inteligencia Artificial Aplicada (Caracas)',
-      content_category: 'ia-only',
+      content_ids: ['oratoria-2027'],
+      content_name:
+        'Curso de Oratoria 2027 · Caracas y Valencia (Inicia Jueves 7 de enero de 2027)',
+      content_category: 'oratoria-caracas',
       content_type: 'product',
       value: 100,
       currency: 'USD',
-      sede: 'C.C. Millennium Mall, Caracas',
+      sede: 'C.C. Millennium Mall (Caracas) · Urb. La Viña Auditorio AISO (Valencia)',
+      fecha_inicio: 'Jueves 7 de enero de 2027',
+      horario: 'Martes y jueves de 9:30 a.m. a 1:00 p.m. (21 horas)',
+    };
+  }
+  if (resolved === 'ventas-only') {
+    return {
+      content_ids: ['ventas-2027'],
+      content_name: 'Ventas de Alto Impacto 2027 · Caracas y Valencia (Inicia Sábado 9 de enero)',
+      content_category: 'ventas-only',
+      content_type: 'product',
+      value: 100,
+      currency: 'USD',
+      sede: 'C.C. Millennium Mall (Caracas) · Urb. La Viña Auditorio AISO (Valencia)',
+      fecha_inicio: 'Sábado 9 de enero de 2027',
+      horario: '6 sábados de 9:30 a.m. a 1:00 p.m. (21 horas)',
+    };
+  }
+  if (resolved === 'liderazgo-only') {
+    return {
+      content_ids: ['liderazgo-2027'],
+      content_name: 'Liderazgo de Alto Impacto 2027 · Caracas y Valencia (Inicia Sábado 9 de enero)',
+      content_category: 'liderazgo-only',
+      content_type: 'product',
+      value: 100,
+      currency: 'USD',
+      sede: 'C.C. Millennium Mall (Caracas) · Urb. La Viña Auditorio AISO (Valencia)',
+      fecha_inicio: 'Sábado 9 de enero de 2027',
+      horario: '6 sábados de 2:00 p.m. a 6:00 p.m. (24 horas)',
+    };
+  }
+  if (resolved === 'ia-only' || resolved === 'cm-ia-only') {
+    return {
+      content_ids: ['community-ia-2027'],
+      content_name: 'Community Manager IA Expert de Alto Impacto 2027 · Caracas y Valencia',
+      content_category: 'cm-ia-only',
+      content_type: 'product',
+      value: 100,
+      currency: 'USD',
+      sede: 'C.C. Millennium Mall (Caracas) · Urb. La Viña Auditorio AISO (Valencia)',
+      fecha_inicio: 'Domingo 10 de enero de 2027',
+      horario: '6 domingos de 9:30 a.m. a 1:00 p.m. (21 horas)',
     };
   }
   if (resolved === 'oratoria-valencia') {
     return {
-      content_ids: ['valencia-oratoria'],
-      content_name: 'Curso de Oratoria en Valencia · Urb. La Viña',
+      content_ids: ['oratoria-2027'],
+      content_name: 'Curso de Oratoria 2027 en Valencia · Urb. La Viña Auditorio AISO',
       content_category: 'oratoria-valencia',
       content_type: 'product',
-      value: 60,
+      value: 100,
       currency: 'USD',
-      sede: 'Urb. La Viña, Valencia',
+      sede: 'Urb. La Viña, Auditorio AISO · Valencia',
+      fecha_inicio: 'Jueves 7 de enero de 2027',
+      horario: 'Martes y jueves de 9:30 a.m. a 1:00 p.m.',
     };
   }
   if (resolved === 'atencion-only') {
     return {
-      content_ids: ['caracas-atencion', 'valencia-atencion'],
-      content_name: 'Curso de Atención al Cliente de Alto Impacto',
+      content_ids: ['atencion-2027'],
+      content_name: 'Curso de Atención al Cliente 2027 · Caracas y Valencia (Inicia 14 de enero)',
       content_category: 'atencion-only',
       content_type: 'product',
-      value: 45,
+      value: 100,
       currency: 'USD',
+      sede: 'C.C. Millennium Mall (Caracas) · Urb. La Viña Auditorio AISO (Valencia)',
+      fecha_inicio: 'Jueves 14 de enero de 2027',
+      horario: '6 jueves · Turnos Mañana, Tarde o Noche',
     };
   }
   if (resolved === 'etiqueta-only') {
@@ -315,14 +409,14 @@ export function getMetaCourseCatalogParams(sectionOrCourseKey: string): MetaCour
       content_name: 'Clase de Introducción a la Etiqueta y al Protocolo (Barinas)',
       content_category: 'etiqueta-only',
       content_type: 'product',
-      value: 25,
+      value: 30,
       currency: 'USD',
     };
   }
   if (resolved === 'caracas-only') {
     return {
-      content_ids: ['caracas-oratoria', 'caracas-ia', 'caracas-atencion'],
-      content_name: 'Cursos Presenciales Sede Caracas · C.C. Millennium Mall',
+      content_ids: ['oratoria-2027', 'ventas-2027', 'liderazgo-2027', 'community-ia-2027', 'atencion-2027'],
+      content_name: 'Cursos Presenciales 2027 Sede Caracas · C.C. Millennium Mall',
       content_category: 'caracas-only',
       content_type: 'product',
       value: 100,
@@ -1071,11 +1165,12 @@ function findMatchingCourseDetails(courseIdOrTitle: string, city: string) {
     coursesData.find((item) => item.title.toLowerCase() === q) ||
     coursesData.find(
       (item) =>
-        item.city.toLowerCase() === c &&
-        ((q.includes('inteligencia artificial') && item.id.includes('ia')) ||
+        (item.city.toLowerCase().includes(c) || c === '') &&
+        ((q.includes('ventas') && item.id.includes('ventas')) ||
+          (q.includes('liderazgo') && item.id.includes('liderazgo')) ||
+          ((q.includes('community') || q.includes('inteligencia artificial') || q.includes('ia')) && item.id.includes('community')) ||
           (q.includes('oratoria') && item.id.includes('oratoria')) ||
-          (q.includes('atención') && item.id.includes('atencion')) ||
-          (q.includes('atencion') && item.id.includes('atencion')))
+          ((q.includes('atención') || q.includes('atencion')) && item.id.includes('atencion')))
     )
   );
 }
@@ -1112,11 +1207,11 @@ export async function recordCourseRegistration(
     cedula: data.cedula?.trim(),
     correo: data.correo.trim(),
     telefono: data.telefono.trim(),
-    ciudad: data.ciudad.trim() || matchedCourse?.city || 'Caracas',
-    taller: data.taller.trim() || matchedCourse?.title || 'Curso Presencial AISO',
+    ciudad: data.ciudad.trim() || matchedCourse?.city || 'Caracas y Valencia',
+    taller: data.taller.trim() || matchedCourse?.title || 'Curso Presencial AISO 2027',
     sede: data.sede || matchedCourse?.venue || `Sede Oficial AISO ${data.ciudad || 'Caracas'}`,
-    duracion: data.duracion || matchedCourse?.duration || 'Intensivo Presencial',
-    fechaInicio: data.fechaInicio || matchedCourse?.startDate || 'Próxima Cohorte 2026',
+    duracion: data.duracion || matchedCourse?.duration || '6 clases presenciales',
+    fechaInicio: data.fechaInicio || matchedCourse?.startDate || 'Enero 2027',
     horario: data.horario || matchedCourse?.schedule || 'Horario oficial de cohorte',
     modalidadPago:
       data.modalidadPago.trim() ||

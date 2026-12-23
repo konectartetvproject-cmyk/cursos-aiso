@@ -1,0 +1,398 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Global Hardened Primitives
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isEmailVerified() && request.auth.uid == userId;
+    }
+
+    function isValidLevel(level) {
+      return level is string && level in ['Inicial', 'Intermedio', 'Avanzado'];
+    }
+
+    function isValidScenario(scenario) {
+      return scenario is string &&
+        scenario.size() >= 1 &&
+        scenario.size() <= 40 &&
+        scenario in [
+          'Profesional',
+          'Ventas',
+          'Académico/Tesis',
+          'Conferencia',
+          'Debate',
+          'Zoom/Podcast',
+          'Brindis'
+        ];
+    }
+
+    function isBoundedStringList(arr, maxLen, maxItemLen) {
+      return arr is list &&
+        arr.size() <= maxLen &&
+        (arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= maxItemLen));
+    }
+
+    // =========================================================================
+    // Entity Validation Blueprints
+    // =========================================================================
+    function isValidStudentProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'level',
+          'scenario',
+          'completedLessonsCount',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'level',
+          'scenario',
+          'completedLessonsCount',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 100 &&
+        isValidLevel(data.level) &&
+        isValidScenario(data.scenario) &&
+        data.completedLessonsCount is int &&
+        data.completedLessonsCount >= 0 &&
+        data.completedLessonsCount <= 10000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTutorSession(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'title',
+          'topic',
+          'level',
+          'scenario',
+          'messageCount',
+          'lastPreview',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'title',
+          'topic',
+          'level',
+          'scenario',
+          'messageCount',
+          'lastPreview',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 160 &&
+        data.topic is string &&
+        data.topic.size() >= 1 &&
+        data.topic.size() <= 200 &&
+        isValidLevel(data.level) &&
+        isValidScenario(data.scenario) &&
+        data.messageCount is int &&
+        data.messageCount >= 0 &&
+        data.messageCount <= 500 &&
+        data.lastPreview is string &&
+        data.lastPreview.size() <= 240 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTutorMessage(data, userId, sessionId) {
+      return data.keys().hasAll([
+          'uid',
+          'sessionId',
+          'role',
+          'text',
+          'suggestedTopic',
+          'suggestedQuestions',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'sessionId',
+          'role',
+          'text',
+          'suggestedTopic',
+          'suggestedQuestions',
+          'createdAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        isValidId(data.sessionId) &&
+        data.sessionId == sessionId &&
+        data.role is string &&
+        data.role in ['user', 'assistant'] &&
+        data.text is string &&
+        data.text.size() >= 1 &&
+        data.text.size() <= 6000 &&
+        data.suggestedTopic is string &&
+        data.suggestedTopic.size() <= 200 &&
+        isBoundedStringList(data.suggestedQuestions, 3, 200) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidQuizList(quizArr) {
+      return quizArr is list &&
+        quizArr.size() >= 1 &&
+        quizArr.size() <= 5 &&
+        quizArr[0] is map &&
+        quizArr[0].keys().hasAll(['question', 'options', 'correctIndex', 'explanation']) &&
+        quizArr[0].keys().hasOnly(['question', 'options', 'correctIndex', 'explanation']) &&
+        quizArr[0].question is string &&
+        quizArr[0].question.size() >= 1 &&
+        quizArr[0].question.size() <= 400 &&
+        isBoundedStringList(quizArr[0].options, 5, 250) &&
+        quizArr[0].correctIndex is int &&
+        quizArr[0].correctIndex >= 0 &&
+        quizArr[0].correctIndex <= 4 &&
+        quizArr[0].explanation is string &&
+        quizArr[0].explanation.size() >= 1 &&
+        quizArr[0].explanation.size() <= 600;
+    }
+
+    function isValidOratoriaLesson(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'title',
+          'topic',
+          'level',
+          'scenario',
+          'durationMinutes',
+          'theorySummary',
+          'theoryKeyPoints',
+          'commonMistake',
+          'exampleTitle',
+          'exampleScript',
+          'practiceTitle',
+          'practiceInstructions',
+          'practiceSeconds',
+          'quiz',
+          'status',
+          'practiceCompleted',
+          'quizScore',
+          'quizTotal',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'title',
+          'topic',
+          'level',
+          'scenario',
+          'durationMinutes',
+          'theorySummary',
+          'theoryKeyPoints',
+          'commonMistake',
+          'exampleTitle',
+          'exampleScript',
+          'practiceTitle',
+          'practiceInstructions',
+          'practiceSeconds',
+          'quiz',
+          'status',
+          'practiceCompleted',
+          'quizScore',
+          'quizTotal',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 180 &&
+        data.topic is string &&
+        data.topic.size() >= 1 &&
+        data.topic.size() <= 220 &&
+        isValidLevel(data.level) &&
+        isValidScenario(data.scenario) &&
+        data.durationMinutes is int &&
+        data.durationMinutes >= 1 &&
+        data.durationMinutes <= 30 &&
+        data.theorySummary is string &&
+        data.theorySummary.size() >= 1 &&
+        data.theorySummary.size() <= 3000 &&
+        isBoundedStringList(data.theoryKeyPoints, 6, 400) &&
+        data.commonMistake is string &&
+        data.commonMistake.size() >= 1 &&
+        data.commonMistake.size() <= 800 &&
+        data.exampleTitle is string &&
+        data.exampleTitle.size() >= 1 &&
+        data.exampleTitle.size() <= 180 &&
+        data.exampleScript is string &&
+        data.exampleScript.size() >= 1 &&
+        data.exampleScript.size() <= 4000 &&
+        data.practiceTitle is string &&
+        data.practiceTitle.size() >= 1 &&
+        data.practiceTitle.size() <= 180 &&
+        data.practiceInstructions is string &&
+        data.practiceInstructions.size() >= 1 &&
+        data.practiceInstructions.size() <= 2000 &&
+        data.practiceSeconds is int &&
+        data.practiceSeconds >= 30 &&
+        data.practiceSeconds <= 600 &&
+        isValidQuizList(data.quiz) &&
+        data.status is string &&
+        data.status in ['pending', 'completed'] &&
+        data.practiceCompleted is bool &&
+        data.quizScore is int &&
+        data.quizScore >= 0 &&
+        data.quizScore <= 10 &&
+        data.quizTotal is int &&
+        data.quizTotal >= 1 &&
+        data.quizTotal <= 10 &&
+        data.quizScore <= data.quizTotal &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // Collections & Subcollections
+    // =========================================================================
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId) && (resource == null || existing().uid == request.auth.uid);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidStudentProfile(incoming(), userId) &&
+        incoming().completedLessonsCount == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidStudentProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'level', 'scenario', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['completedLessonsCount', 'updatedAt'])
+        );
+
+      allow delete: if false;
+
+      // Subcollection: Tutor Sessions
+      match /tutorSessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId) && (resource == null || existing().uid == request.auth.uid);
+        allow list: if isOwner(userId) && existing().uid == request.auth.uid;
+
+        allow create: if isOwner(userId) &&
+          isValidId(sessionId) &&
+          isValidTutorSession(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isOwner(userId) &&
+          isValidId(sessionId) &&
+          isValidTutorSession(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'topic', 'level', 'scenario', 'messageCount', 'lastPreview', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(sessionId) && existing().uid == request.auth.uid;
+
+        // Subcollection: Messages within a Tutor Session
+        match /messages/{messageId} {
+          allow get: if isOwner(userId) && isValidId(sessionId) && isValidId(messageId) && (resource == null || existing().uid == request.auth.uid);
+          allow list: if isOwner(userId) && isValidId(sessionId) && existing().uid == request.auth.uid;
+
+          allow create: if isOwner(userId) &&
+            isValidId(sessionId) &&
+            isValidId(messageId) &&
+            isValidTutorMessage(incoming(), userId, sessionId) &&
+            incoming().createdAt == request.time &&
+            get(/databases/$(database)/documents/users/$(userId)/tutorSessions/$(sessionId)).data.uid == request.auth.uid;
+
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(sessionId) && isValidId(messageId) && existing().uid == request.auth.uid;
+        }
+      }
+
+      // Subcollection: Generated Oratoria Lessons
+      match /lessons/{lessonId} {
+        allow get: if isOwner(userId) && isValidId(lessonId) && (resource == null || existing().uid == request.auth.uid);
+        allow list: if isOwner(userId) && existing().uid == request.auth.uid;
+
+        allow create: if isOwner(userId) &&
+          isValidId(lessonId) &&
+          isValidOratoriaLesson(incoming(), userId) &&
+          incoming().status == 'pending' &&
+          incoming().practiceCompleted == false &&
+          incoming().quizScore == 0 &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isOwner(userId) &&
+          isValidId(lessonId) &&
+          isValidOratoriaLesson(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          existing().status == 'pending' &&
+          (
+            (
+              incoming().status == 'pending' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['practiceCompleted', 'updatedAt'])
+            ) ||
+            (
+              incoming().status == 'completed' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['practiceCompleted', 'quizScore', 'quizTotal', 'status', 'updatedAt'])
+            )
+          );
+
+        allow delete: if isOwner(userId) && isValidId(lessonId) && existing().uid == request.auth.uid;
+      }
+    }
+  }
+}

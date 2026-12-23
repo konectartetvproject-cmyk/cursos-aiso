@@ -444,17 +444,14 @@ export default function Contact() {
                           onChange={handleChange}
                           className="w-full bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-slate-900 dark:text-white text-sm focus:outline-none focus:border-indigo-600 dark:focus:border-indigo-400 focus:bg-white dark:focus:bg-slate-800 transition-all"
                         >
-                          <option value="informacion-general">Información general de cursos</option>
-                          <option value="caracas-ia">Caracas · Curso Práctico: Inteligencia Artificial Aplicada</option>
-                          <option value="caracas-oratoria">Caracas · Curso de Oratoria (Millennium Mall)</option>
-                          <option value="caracas-atencion">Caracas · Atención al Cliente (Millennium Mall)</option>
-                          <option value="valencia-oratoria">Valencia · Curso de Oratoria (Urb. La Viña)</option>
-                          <option value="valencia-atencion">Valencia · Atención al Cliente (Urb. La Viña)</option>
-                          <option value="sede-lecheria">Lechería · Información de Cursos Presenciales</option>
-                          <option value="sede-barinas">Barinas · Información de Cursos Presenciales</option>
-                          <option value="sede-barquisimeto">Barquisimeto · Información de Cursos Presenciales</option>
+                          <option value="informacion-general">Información general Cursos AISO 2027</option>
+                          <option value="oratoria-2027">Oratoria · Inicia 7 de enero 2027 ($100 ef. / $130 BCV)</option>
+                          <option value="ventas-2027">Ventas de Alto Impacto · Inicia 9 de enero 2027 ($100 ef. / $130 BCV)</option>
+                          <option value="liderazgo-2027">Liderazgo de Alto Impacto · Inicia 9 de enero 2027 ($100 ef. / $130 BCV)</option>
+                          <option value="community-ia-2027">Community Manager IA Expert · Inicia 10 de enero 2027 ($100 ef. / $130 BCV)</option>
+                          <option value="atencion-2027">Atención al Cliente · Inicia 14 de enero 2027 (Mañana, Tarde o Noche)</option>
                           <option value="empresas">Capacitación In-Company para Empresas</option>
-                          <option value="certificacion-pagos">Dudas de Pagos y Certificación</option>
+                          <option value="certificacion-pagos">Preventa de Navidad, Pagos y Certificación</option>
                         </select>
                       </div>
                     </div>

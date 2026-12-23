@@ -6,6 +6,7 @@ interface AuthContextType {
   user: User | null;
   token: string | null;
   loading: boolean;
+  authReady: boolean;
   signInWithGoogle: () => Promise<User | null>;
   logout: () => Promise<void>;
   getToken: () => Promise<string | null>;
@@ -17,6 +18,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [authReady, setAuthReady] = useState(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
@@ -25,7 +27,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         try {
           const idToken = await currentUser.getIdToken();
           setToken(idToken);
-          // Sync user with Cloud SQL database
           await fetch('/api/auth/sync', {
             method: 'POST',
             headers: {
@@ -44,6 +45,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setToken(null);
       }
       setLoading(false);
+      setAuthReady(true);
     });
 
     return () => unsubscribe();
@@ -69,7 +71,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, signInWithGoogle, logout, getToken }}>
+    <AuthContext.Provider
+      value={{ user, token, loading, authReady, signInWithGoogle, logout, getToken }}
+    >
       {children}
     </AuthContext.Provider>
   );

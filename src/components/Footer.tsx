@@ -53,7 +53,14 @@ export default function Footer({ setCurrentView }: FooterProps) {
 
   const socialLinks = [
     {
-      name: 'Instagram',
+      name: 'Instagram @oratoriasocial',
+      href: 'https://instagram.com/oratoriasocial',
+      icon: Instagram,
+      handle: '@oratoriasocial',
+      color: 'hover:text-cyan-400 hover:border-cyan-500/50 hover:bg-cyan-500/10'
+    },
+    {
+      name: 'Instagram @oratoria_aiso',
       href: 'https://instagram.com/oratoria_aiso',
       icon: Instagram,
       handle: '@oratoria_aiso',
@@ -125,16 +132,26 @@ export default function Footer({ setCurrentView }: FooterProps) {
 
           <div>
             <h4 className="text-white font-bold mb-6 uppercase tracking-widest text-xs">Explorar</h4>
-            <ul className="space-y-3.5">
-              <li><a href="#inicio" onClick={(e) => handleNavClick(e, 'home')} className="text-slate-400 hover:text-indigo-400 transition-colors text-sm">Inicio</a></li>
-              <li><a href="#talleres" onClick={(e) => handleNavClick(e, 'workshops')} className="text-slate-400 hover:text-indigo-400 transition-colors text-sm">Catálogo de Cursos</a></li>
-              <li><a href="#oratoria-caracas" onClick={(e) => handleNavClick(e, 'oratoria-caracas')} className="text-indigo-300 hover:text-white transition-colors text-sm font-semibold">Curso Oratoria Caracas</a></li>
-              <li><a href="#oratoria-valencia" onClick={(e) => handleNavClick(e, 'oratoria-valencia')} className="text-indigo-300 hover:text-white transition-colors text-sm font-semibold">Curso Oratoria Valencia</a></li>
-              <li><a href="#curso-atencion" onClick={(e) => handleNavClick(e, 'atencion-only')} className="text-emerald-300 hover:text-white transition-colors text-sm font-semibold">Curso Atención al Cliente</a></li>
-              <li><a href="#curso-ia" onClick={(e) => handleNavClick(e, 'ia-only')} className="text-sky-300 hover:text-white transition-colors text-sm font-semibold">Curso Inteligencia Artificial</a></li>
+            <ul className="space-y-3">
+              <li><a href="#inicio" onClick={(e) => handleNavClick(e, 'home')} className="text-slate-400 hover:text-indigo-400 transition-colors text-sm">Inicio · Preventa 2027</a></li>
+              <li><a href="#talleres" onClick={(e) => handleNavClick(e, 'workshops')} className="text-slate-400 hover:text-indigo-400 transition-colors text-sm">Catálogo de Cursos 2027</a></li>
+              <li><a href="#oratoria-caracas" onClick={(e) => handleNavClick(e, 'oratoria-caracas')} className="text-indigo-300 hover:text-white transition-colors text-sm font-semibold">Oratoria (Enero 2027)</a></li>
+              <li><a href="#curso-ventas" onClick={(e) => handleNavClick(e, 'ventas-only')} className="text-amber-300 hover:text-white transition-colors text-sm font-semibold">Ventas de Alto Impacto</a></li>
+              <li><a href="#curso-liderazgo" onClick={(e) => handleNavClick(e, 'liderazgo-only')} className="text-violet-300 hover:text-white transition-colors text-sm font-semibold">Liderazgo de Alto Impacto</a></li>
+              <li><a href="#curso-cm-ia" onClick={(e) => handleNavClick(e, 'cm-ia-only')} className="text-sky-300 hover:text-white transition-colors text-sm font-semibold">Community Manager IA Expert</a></li>
+              <li><a href="#curso-atencion" onClick={(e) => handleNavClick(e, 'atencion-only')} className="text-emerald-300 hover:text-white transition-colors text-sm font-semibold">Atención al Cliente</a></li>
+              <li>
+                <a
+                  href="/assets/aistudio/Cursos_AISO_2027_b917ef22.pdf"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-cyan-300 hover:text-white transition-colors text-sm font-semibold"
+                >
+                  Folleto Oficial 2027 (PDF) ↗
+                </a>
+              </li>
               <li><a href="#corporativo" onClick={(e) => handleNavClick(e, 'corporate')} className="text-slate-400 hover:text-indigo-400 transition-colors text-sm">Formación Corporativa</a></li>
               <li><a href="#inscripciones" onClick={(e) => handleNavClick(e, 'registration')} className="text-slate-400 hover:text-indigo-400 transition-colors text-sm">Inscripciones</a></li>
-              <li><a href="#faq" onClick={(e) => handleNavClick(e, 'faq')} className="text-slate-400 hover:text-indigo-400 transition-colors text-sm">Preguntas Frecuentes</a></li>
               <li>
                 <button
                   type="button"
@@ -172,7 +189,7 @@ export default function Footer({ setCurrentView }: FooterProps) {
                       onClick={() => handleViewSwitch('students-ia')}
                       className="block text-xs font-semibold text-sky-300 hover:text-white transition-colors text-left cursor-pointer"
                     >
-                      Curso de IA
+                      Community Manager IA
                     </button>
                   </div>
                 )}
@@ -186,12 +203,9 @@ export default function Footer({ setCurrentView }: FooterProps) {
               <li className="flex items-start gap-3">
                 <MapPin className="h-4 w-4 text-indigo-500 shrink-0 mt-1" />
                 <div className="text-slate-400 text-sm space-y-1.5 leading-snug">
-                  <p><strong className="text-slate-200">Caracas:</strong> C.C. Millennium Mall, Nivel Rómulo Gallegos</p>
-                  <p><strong className="text-slate-200">Valencia:</strong> Urb. La Viña, Sede AISO</p>
-                  <p><strong className="text-slate-200">Maracay:</strong> C.C. Maracay Plaza</p>
-                  <p><strong className="text-slate-200">Lechería:</strong> Sede AISO Anzoátegui</p>
-                  <p><strong className="text-slate-200">Barinas:</strong> Sede AISO Barinas</p>
-                  <p><strong className="text-slate-200">Barquisimeto:</strong> Sede AISO Lara</p>
+                  <p><strong className="text-slate-200">Caracas:</strong> Centro Comercial Millennium Mall · Sede AISO</p>
+                  <p><strong className="text-slate-200">Valencia:</strong> Urbanización La Viña · Auditorio AISO</p>
+                  <p><strong className="text-slate-200">Reservas IG:</strong> <a href="https://instagram.com/oratoriasocial" target="_blank" rel="noopener noreferrer" className="text-cyan-400 hover:underline">@oratoriasocial</a></p>
                 </div>
               </li>
               <li className="flex items-center gap-3">
@@ -230,7 +244,7 @@ export default function Footer({ setCurrentView }: FooterProps) {
           <div>
             <h4 className="text-white font-bold mb-6 uppercase tracking-widest text-xs">Boletín Académico</h4>
             <p className="text-slate-400 text-sm mb-4 leading-relaxed">
-              Recibe técnicas de elocuencia y fechas de nuevas cohortes presenciales en Caracas, Valencia, Maracay, Lechería, Barinas y Barquisimeto.
+              Recibe guías de estudio, preventas especiales y nuevas fechas presenciales 2027 en Caracas (Millennium Mall) y Valencia (Auditorio AISO La Viña).
             </p>
             {subscribed ? (
               <div className="bg-emerald-950/50 border border-emerald-800/60 rounded-lg p-3.5 flex items-center gap-2.5 text-emerald-300 text-xs font-semibold">

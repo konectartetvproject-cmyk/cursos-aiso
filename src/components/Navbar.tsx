@@ -11,24 +11,25 @@ export default function Navbar({ currentView, setCurrentView }: { currentView: s
 
   const navLinks = [
     { name: 'Inicio', view: 'home', href: '#inicio' },
-    { name: 'Metodología', view: 'about', href: '#nosotros' },
-    { name: 'Cursos', view: 'workshops', href: '#talleres' },
-    { name: 'Cursos Caracas', view: 'caracas-only', href: '#caracas' },
-    { name: 'Oratoria Caracas', view: 'oratoria-caracas', href: '#oratoria-caracas' },
-    { name: 'Oratoria Valencia', view: 'oratoria-valencia', href: '#oratoria-valencia' },
-    { name: 'Curso Atención', view: 'atencion-only', href: '#curso-atencion' },
-    { name: 'Curso Etiqueta', view: 'etiqueta-only', href: '#curso-etiqueta' },
-    { name: 'Curso IA', view: 'ia-only', href: '#curso-ia' },
+    { name: 'Arma tu Curso', view: 'arma-tu-curso', href: '#arma-tu-curso' },
+    { name: 'Cursos 2027', view: 'workshops', href: '#talleres' },
+    { name: 'Oratoria', view: 'oratoria-caracas', href: '#oratoria-caracas' },
+    { name: 'Ventas', view: 'ventas-only', href: '#curso-ventas' },
+    { name: 'Liderazgo', view: 'liderazgo-only', href: '#curso-liderazgo' },
+    { name: 'Community IA', view: 'cm-ia-only', href: '#curso-cm-ia' },
+    { name: 'Atención', view: 'atencion-only', href: '#curso-atencion' },
+    { name: 'Sede Caracas', view: 'caracas-only', href: '#caracas' },
     { name: 'Corporativo', view: 'corporate', href: '#corporativo' },
     { name: 'Preguntas', view: 'faq', href: '#faq' },
-    { name: 'Testimonios', view: 'testimonials', href: '#testimonios' },
     { name: 'Contacto', view: 'contact', href: '#contacto' },
   ];
 
   const isOratoryPortal = currentView === 'students';
   const isIAPortal = currentView === 'students-ia';
   const isCaracasOnly = currentView === 'caracas-only';
-  const isIAOnly = currentView === 'ia-only';
+  const isIAOnly = currentView === 'ia-only' || currentView === 'cm-ia-only';
+  const isVentasOnly = currentView === 'ventas-only';
+  const isLiderazgoOnly = currentView === 'liderazgo-only';
   const isOratoriaCaracas = currentView === 'oratoria-caracas';
   const isOratoriaValencia = currentView === 'oratoria-valencia';
   const isAtencionOnly = currentView === 'atencion-only';
@@ -96,23 +97,31 @@ export default function Navbar({ currentView, setCurrentView }: { currentView: s
                   ? 'text-sky-600 dark:text-sky-400'
                   : isAtencionOnly
                   ? 'text-emerald-600 dark:text-emerald-400'
+                  : isVentasOnly
+                  ? 'text-amber-600 dark:text-amber-400'
+                  : isLiderazgoOnly
+                  ? 'text-violet-600 dark:text-violet-400'
                   : 'text-indigo-600 dark:text-indigo-400'
               }`}
             >
               {isInstagramBio
-                ? 'Acceso Directo · @oratoria_aiso'
+                ? 'Acceso Directo · @oratoriasocial · @oratoria_aiso'
                 : isIAOnly
-                ? 'Curso Práctico: Inteligencia Artificial Aplicada · Caracas'
+                ? 'Community Manager IA Expert 2027 · Caracas y Valencia'
+                : isVentasOnly
+                ? 'Ventas de Alto Impacto 2027 · Caracas y Valencia'
+                : isLiderazgoOnly
+                ? 'Liderazgo de Alto Impacto 2027 · Caracas y Valencia'
                 : isOratoriaCaracas
-                ? 'Curso Práctico: Oratoria de Alto Impacto · Sede Caracas'
+                ? 'Curso de Oratoria 2027 · Sede Caracas y Valencia'
                 : isOratoriaValencia
-                ? 'Curso Práctico: Oratoria de Alto Impacto · Sede Valencia'
+                ? 'Curso de Oratoria 2027 · Sede Valencia (Auditorio AISO)'
                 : isAtencionOnly
-                ? 'Curso Práctico: Atención al Cliente de Alto Impacto · Caracas y Valencia'
+                ? 'Atención al Cliente 2027 · Caracas y Valencia'
                 : isCaracasOnly
                 ? 'Sede Caracas · C.C. Millennium Mall'
                 : isIAPortal
-                ? 'Portal Estudiantes · Curso de IA'
+                ? 'Portal Estudiantes · Campus IA'
                 : 'Portal de Estudiantes'}
             </span>
           </div>
@@ -140,12 +149,13 @@ export default function Navbar({ currentView, setCurrentView }: { currentView: s
 
   const quickCourseTabs = [
     { label: 'Inicio', view: 'home' },
-    { label: 'Catálogo Cursos', view: 'workshops' },
-    { label: 'Oratoria Caracas', view: 'oratoria-caracas' },
-    { label: 'Oratoria Valencia', view: 'oratoria-valencia' },
-    { label: 'Curso de IA', view: 'ia-only' },
+    { label: 'Arma tu Curso', view: 'arma-tu-curso' },
+    { label: 'Cursos 2027', view: 'workshops' },
+    { label: 'Oratoria', view: 'oratoria-caracas' },
+    { label: 'Ventas', view: 'ventas-only' },
+    { label: 'Liderazgo', view: 'liderazgo-only' },
+    { label: 'Community IA', view: 'cm-ia-only' },
     { label: 'Atención al Cliente', view: 'atencion-only' },
-    { label: 'Etiqueta y Protocolo', view: 'etiqueta-only' },
     { label: 'Sede Caracas', view: 'caracas-only' },
     { label: 'Panel Admin', view: 'admin' },
   ];
@@ -270,10 +280,10 @@ export default function Navbar({ currentView, setCurrentView }: { currentView: s
                     </div>
                     <div>
                       <div className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-sky-700 dark:group-hover:text-sky-300 whitespace-nowrap">
-                        Curso de IA
+                        Community Manager IA
                       </div>
                       <div className="text-xs text-slate-500 dark:text-slate-400">
-                        Apps, webs y redes sociales
+                        Prompts, contenido y redes
                       </div>
                     </div>
                   </button>
@@ -287,7 +297,7 @@ export default function Navbar({ currentView, setCurrentView }: { currentView: s
                     className="w-full text-left px-3 py-2 rounded-lg border border-transparent hover:border-indigo-200 dark:hover:border-indigo-800 hover:bg-indigo-50/70 dark:hover:bg-indigo-950/40 transition-colors flex items-center gap-2.5 cursor-pointer"
                   >
                     <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400">
-                      Enlace Perfil Instagram (@oratoria_aiso)
+                      Enlace Instagram (@oratoriasocial · @oratoria_aiso)
                     </span>
                   </button>
 

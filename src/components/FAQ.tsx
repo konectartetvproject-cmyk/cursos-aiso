@@ -33,15 +33,15 @@ const FAQS: FAQItem[] = [
   // Pagos y Métodos
   {
     category: 'pagos',
-    question: '¿Cuáles son los métodos de pago, tasas y facilidades?',
-    answer: 'Los cursos se cotizan a tasa oficial del BCV (ej. $120 para Oratoria o $45 para Atención al Cliente). Además, contamos con una Oferta Especial en Efectivo de $100 para Oratoria en Caracas y Maracay. En Maracay ofrecemos la opción Credi AISO por cuotas (Inicial $60 en la 1ra clase, $20 en la 2da y $20 en la 3ra). Aceptamos Pago Móvil, transferencia en bolívares tasa BCV y divisas en efectivo.'
+    question: '¿Cuáles son los métodos de pago, precios de preventa y beneficios?',
+    answer: 'Durante nuestra Preventa de Navidad (hasta el 25 de diciembre de 2026), cualquiera de los 5 cursos 2027 (Oratoria, Ventas de Alto Impacto, Liderazgo de Alto Impacto, Community Manager IA Expert o Atención al Cliente) tiene una inversión de $100 USD en efectivo o $130 USD en bolívares a tasa oficial BCV. Además, al inscribirte hoy recibes una guía de estudio gratis. Aceptamos Pago Móvil, transferencia a tasa BCV y divisas en efectivo.'
   },
 
   // Horarios y Sedes
   {
     category: 'horarios',
-    question: '¿Dónde están ubicadas las sedes y cuáles son los horarios?',
-    answer: 'Contamos con presencia y sedes presenciales en 6 ciudades del país: Caracas (C.C. Millennium Mall, Los Dos Caminos), Valencia (Urb. La Viña, Sede AISO), Maracay (C.C. Maracay Plaza), Lechería, Barinas y Barquisimeto. Puedes consultar las fechas activas en el catálogo de cursos o contactar a nuestro equipo de admisiones por WhatsApp para reservar tu cupo en tu ciudad.'
+    question: '¿Dónde están ubicadas las sedes y cuáles son los horarios de enero 2027?',
+    answer: 'Todos los cursos constan de 6 clases presenciales y se dictan en Caracas (Centro Comercial Millennium Mall · Sede AISO) y Valencia (Urbanización La Viña · Auditorio AISO). Inicios de enero 2027: Oratoria (jueves 7 ene., martes y jueves 9:30 a.m. a 1:00 p.m.), Ventas de Alto Impacto (sábado 9 ene., 9:30 a.m. a 1:00 p.m.), Liderazgo de Alto Impacto (sábado 9 ene., 2:00 p.m. a 6:00 p.m.), Community Manager IA Expert (domingo 10 ene., 9:30 a.m. a 1:00 p.m.) y Atención al Cliente (jueves 14 ene., con turnos Mañana, Tarde o Noche). También puedes reservar escribiendo a @oratoriasocial o por WhatsApp.'
   },
 
   // Certificación

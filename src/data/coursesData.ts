@@ -1,414 +1,617 @@
 import { Workshop } from '../types';
 
+export const PRESALE_2027_CONFIG = {
+  campaignTitle: 'CURSOS AISO 2027 · PREVENTA DE NAVIDAD',
+  campaignSubtitle: 'Precio de regalo hasta el 25 de diciembre de 2026',
+  deadlineLabel: 'Hasta el 25 de diciembre de 2026',
+  priceCashUsd: 100,
+  priceBcvUsd: 130,
+  priceCashLabel: '$100 USD',
+  priceBcvLabel: '$130 USD',
+  bonusLabel: '¡Inscríbete hoy y recibe una guía de estudio gratis!',
+  formatLabel: '6 clases presenciales por curso en 2027',
+  pdfUrl: '/assets/aistudio/Cursos_AISO_2027_b917ef22.pdf',
+  pdfFilename: 'Cursos_AISO_2027_Academia_AISO.pdf',
+  instagramSocialHandle: '@oratoriasocial',
+  instagramSocialUrl: 'https://instagram.com/oratoriasocial',
+  instagramAisoHandle: '@oratoria_aiso',
+  instagramAisoUrl: 'https://instagram.com/oratoria_aiso',
+  sedes: [
+    {
+      city: 'Caracas',
+      venue: 'Centro Comercial Millennium Mall',
+      detail: 'Sede AISO · Los Dos Caminos',
+    },
+    {
+      city: 'Valencia',
+      venue: 'Urbanización La Viña',
+      detail: 'Auditorio AISO',
+    },
+  ],
+};
+
 export const coursesData: Workshop[] = [
   {
-    id: "caracas-ia",
-    title: "Curso Práctico: Inteligencia Artificial Aplicada",
-    subtitle: "Crea webs, aplicaciones y contenido para redes sociales con el poder de IA",
-    city: "Caracas",
-    venue: "Caracas, C.C. Millennium Mall, Los Dos Caminos",
-    badgeText: "CARACAS · IA APLICADA",
-    badgeColor: "bg-sky-600 text-white",
-    level: "Formación 100% Interactiva",
-    levelColor: "text-sky-600 dark:text-sky-400",
-    image: "/assets/aistudio/WhatsApp_Image_2026-11-16_at_11.13.18_AM_4a00cae2.jpeg",
-    imageAlt: "Flyer oficial Curso Práctico de Inteligencia Artificial Aplicada en Caracas",
-    imagePosition: "object-top",
-    showFullFlyerInModal: true,
-    highlightBanner: "🖤🔥 PROMOCIÓN BLACK FRIDAY · Reserva tu cupo hoy por $5 (monto deducible del total) · Cupos limitados",
-    startDate: "¡Este fin de semana! Sábado 28 de Noviembre",
-    dates: "28 de noviembre, 5 y 12 de diciembre",
-    schedule: "De 2:00 p. m. a 6:00 p. m.",
-    duration: "3 sábados",
-    academicHours: "12 horas prácticas presenciales",
-    priceStandard: "$125",
-    priceCashOffer: "$100",
-    registrationFee: "Incluida en la inversión total (Reserva con $5 deducibles)",
-    reservationNote: "PROMOCIÓN BLACK FRIDAY: Precio anterior ~$140~ ➡️ $125 a tasa oficial BCV | $100 en efectivo (Reserva con $5 deducibles)",
-    description: "En la academia AISO hemos diseñado una formación 100% interactiva, diseñada para estudiantes, emprendedores, creadores y profesionales que quieren dejar de ver la IA como una curiosidad y empezar a usarla como una herramienta real de trabajo, estudio y negocio. No termines el año haciendo lo mismo de siempre: termina el año dominando la habilidad tecnológica más demandada del momento y sal con proyectos listos en tu computadora.",
+    id: 'oratoria-2027',
+    viewKey: 'oratoria-caracas',
+    category: 'oratoria',
+    calendarDay: '07',
+    calendarDayName: 'JUEVES',
+    title: 'Curso de Oratoria',
+    subtitle: 'Habla en público sin depender de un guion.',
+    city: 'Caracas y Valencia',
+    venue: 'Caracas: C.C. Millennium Mall (Sede AISO) · Valencia: Urb. La Viña (Auditorio AISO)',
+    badgeText: 'PREVENTA 2027 · 6 CLASES',
+    badgeColor: 'bg-indigo-600 text-white',
+    level: '21 Horas · Martes y Jueves',
+    levelColor: 'text-indigo-600 dark:text-indigo-400',
+    image: '/images/estudiante-discurso-final-gala.jpg',
+    imageAlt: 'Curso de Oratoria AISO 2027 - Habla en público sin depender de un guion',
+    imagePosition: 'object-center',
+    showFullFlyerInModal: false,
+    highlightBanner:
+      'Preventa de Navidad hasta el 25 de dic. 2026: $100 USD efectivo o $130 USD a tasa BCV · ¡Guía de estudio gratis!',
+    startDate: 'Jueves 7 de enero de 2027',
+    dates: '6 clases, martes y jueves · Inicio: Jueves 7 de enero de 2027',
+    schedule: 'Martes y jueves · 9:30 a.m. a 1:00 p.m.',
+    duration: '6 clases presenciales',
+    academicHours: '21 horas académicas presenciales',
+    priceStandard: '$130',
+    priceCashOffer: '$100',
+    registrationFee: 'Guía de estudio gratis incluida · Reserva desde $5',
+    reservationNote:
+      'Preventa de Navidad hasta el 25 de dic. 2026: $100 USD en efectivo · $130 USD en bolívares a tasa BCV',
+    description:
+      'Habla en público sin depender de un guion. Programa presencial de 6 clases y 21 horas diseñado en Caracas (C.C. Millennium Mall) y Valencia (Auditorio AISO, Urb. La Viña) para controlar los nervios, ordenar ideas, proyectar tu voz y responder preguntas difíciles con seguridad.',
     features: [
-      "Sitios web completos: Diseña y publica páginas funcionales para mostrar tus servicios, portafolio, proyectos o emprendimiento.",
-      "Aplicaciones interactivas: Transforma ideas en prototipos y apps funcionales guiado por inteligencia artificial.",
-      "Estrategias y contenidos para redes: Genera guiones, copys y piezas de comunicación de alto impacto en minutos.",
-      "Dominio de Google AI: Descubre cómo usar los entornos profesionales de IA que utilizan desarrolladores en todo el mundo.",
-      "Productividad y automatización: Organiza tus proyectos, redacta documentos complejos y ahorra horas de trabajo repetitivo."
+      'Controla los nervios antes de intervenir en una reunión.',
+      'Ordena tus ideas para que el público recuerde tu mensaje.',
+      'Usa la voz, la mirada y las pausas para mantener la atención.',
+      'Improvisa una respuesta cuando te hagan una pregunta difícil.',
     ],
+    coursePractice:
+      'Presenta una idea en tres minutos, sin leer. Abre con una pregunta, cuenta una historia y cierra con una propuesta concreta.',
+    whatsappMessageText:
+      '¡Hola Academia AISO! Quiero inscribirme en la Preventa 2027 del Curso de Oratoria (Inicia Jueves 7 de enero de 2027 · Martes y jueves de 9:30 a.m. a 1:00 p.m.).',
+    syllabus: [
+      {
+        title: 'Los 11 pasos para hablar en público',
+        subtitle: 'Módulo 01 · Oratoria 2027',
+        points: [
+          'Define qué quieres que tu audiencia recuerde al salir.',
+          'Adapta tu mensaje a los intereses y conocimientos del público.',
+          'Aplica los 11 pasos de AISO para preparar tu intervención.',
+          'Ensaya la misma idea ante colegas y ante posibles clientes.',
+        ],
+      },
+      {
+        title: 'Manejo del miedo escénico',
+        subtitle: 'Módulo 02 · Oratoria 2027',
+        points: [
+          'Reconoce cómo se manifiestan los nervios en tu cuerpo y tu voz.',
+          'Usa la respiración y las pausas antes de empezar a hablar.',
+          'Aplica la inteligencia emocional para recuperar la concentración.',
+          'Practica cómo retomar el hilo si te quedas en blanco.',
+        ],
+      },
+      {
+        title: 'Arquitectura del discurso',
+        subtitle: 'Módulo 03 · Oratoria 2027',
+        points: [
+          'Abre con una pregunta, una anécdota o una afirmación breve.',
+          'Organiza el desarrollo con una idea, una historia y un consejo.',
+          'Conecta los argumentos mediante transiciones claras.',
+          'Cierra con una conclusión que recupere la idea principal.',
+        ],
+      },
+      {
+        title: 'Voz, dicción y presencia escénica',
+        subtitle: 'Módulo 04 · Oratoria 2027',
+        points: [
+          'Vocaliza y proyecta la voz sin forzarla.',
+          'Modula el ritmo y el volumen para destacar palabras clave.',
+          'Sustituye las muletillas por pausas intencionales.',
+          'Coordina la mirada, los gestos, la postura y el desplazamiento.',
+        ],
+      },
+      {
+        title: 'Persuasión e improvisación',
+        subtitle: 'Módulo 05 · Oratoria 2027',
+        points: [
+          'Emplea preguntas retóricas, analogías y repeticiones.',
+          'Convierte una experiencia personal en un relato persuasivo.',
+          'Ordena una respuesta espontánea en tres ideas breves.',
+          'Improvisa sobre un tema inesperado sin leer un texto.',
+        ],
+      },
+      {
+        title: 'Interacción con el público y presentación final',
+        subtitle: 'Módulo 06 · Oratoria 2027',
+        points: [
+          'Identifica señales de interés, duda o distracción.',
+          'Invita a participar sin exponer a quien prefiere escuchar.',
+          'Responde preguntas difíciles y gestiona interrupciones.',
+          'Presenta un discurso de tres minutos con inicio, desarrollo y cierre.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ventas-2027',
+    viewKey: 'ventas-only',
+    category: 'ventas',
+    calendarDay: '09',
+    calendarDayName: 'SÁBADO',
+    title: 'Curso de Ventas de Alto Impacto',
+    subtitle: '¿Qué respondes cuando te dicen «está caro»?',
+    city: 'Caracas y Valencia',
+    venue: 'Caracas: C.C. Millennium Mall (Sede AISO) · Valencia: Urb. La Viña (Auditorio AISO)',
+    badgeText: 'PREVENTA 2027 · 6 SÁBADOS',
+    badgeColor: 'bg-amber-600 text-white',
+    level: '21 Horas · Sábados Mañana',
+    levelColor: 'text-amber-700 dark:text-amber-400',
+    image: '/images/estudiantes-graduados-caracas-certificados.jpg',
+    imageAlt: 'Curso de Ventas de Alto Impacto AISO 2027',
+    imagePosition: 'object-center',
+    showFullFlyerInModal: false,
+    highlightBanner:
+      'Preventa de Navidad hasta el 25 de dic. 2026: $100 USD efectivo o $130 USD a tasa BCV · ¡Guía de estudio gratis!',
+    startDate: 'Sábado 9 de enero de 2027',
+    dates: '6 sábados presenciales · Inicio: Sábado 9 de enero de 2027',
+    schedule: 'Sábados · 9:30 a.m. a 1:00 p.m.',
+    duration: '6 sábados presenciales',
+    academicHours: '21 horas académicas presenciales',
+    priceStandard: '$130',
+    priceCashOffer: '$100',
+    registrationFee: 'Guía de estudio gratis incluida · Reserva desde $5',
+    reservationNote:
+      'Preventa de Navidad hasta el 25 de dic. 2026: $100 USD en efectivo · $130 USD en bolívares a tasa BCV',
+    description:
+      '¿Qué respondes cuando te dicen «está caro»? Aprende psicología del consumidor, diseño de ofertas irresistibles, defensa del precio sin sacrificar margen y cierres efectivos con seguimiento profesional por WhatsApp.',
+    features: [
+      'Descubre qué necesita el cliente antes de ofrecerle una opción.',
+      'Traduce las características de tu producto en beneficios reales.',
+      'Defiende tu precio y negocia sin sacrificar el margen de venta.',
+      'Acuerda el siguiente paso y da seguimiento por WhatsApp.',
+    ],
+    coursePractice:
+      'Un cliente compara tu propuesta con otra más económica. Averigua qué valora, demuestra la diferencia y negocia un acuerdo.',
+    whatsappMessageText:
+      '¡Hola Academia AISO! Quiero inscribirme en la Preventa 2027 del Curso de Ventas de Alto Impacto (Inicia Sábado 9 de enero de 2027 · 6 sábados de 9:30 a.m. a 1:00 p.m.).',
+    syllabus: [
+      {
+        title: 'Psicología del consumidor',
+        subtitle: 'Módulo 01 · Ventas de Alto Impacto',
+        points: [
+          'Distingue motivos racionales y emocionales de compra.',
+          'Identifica qué desea resolver el cliente y qué riesgo percibe.',
+          'Reconoce sesgos que influyen en la elección entre opciones.',
+          'Compara cómo decidirían dos compradores del mismo producto.',
+        ],
+      },
+      {
+        title: 'Comunicación persuasiva y confianza',
+        subtitle: 'Módulo 02 · Ventas de Alto Impacto',
+        points: [
+          'Adapta el tono, el ritmo y el lenguaje corporal al interlocutor.',
+          'Haz preguntas abiertas, específicas y de confirmación.',
+          'Escucha y resume la necesidad antes de presentar tu propuesta.',
+          'Cuenta una historia breve que muestre el producto en uso.',
+        ],
+      },
+      {
+        title: 'Diseño de una oferta atractiva',
+        subtitle: 'Módulo 03 · Ventas de Alto Impacto',
+        points: [
+          'Convierte cada característica en un beneficio demostrable.',
+          'Explica por qué tu propuesta encaja con la necesidad detectada.',
+          'Usa demostraciones, testimonios reales y comparaciones claras.',
+          'Prepara una propuesta comercial para un producto o servicio.',
+        ],
+      },
+      {
+        title: 'Percepción del valor y del precio',
+        subtitle: 'Módulo 04 · Ventas de Alto Impacto',
+        points: [
+          'Analiza el efecto del precio inicial como punto de referencia.',
+          'Compara tres planes para reconocer el efecto señuelo.',
+          'Explora cómo el color y la presentación influyen en la elección.',
+          'Comunica plazos y cupos limitados solo cuando sean reales.',
+        ],
+      },
+      {
+        title: 'Objeciones y negociación',
+        subtitle: 'Módulo 05 · Ventas de Alto Impacto',
+        points: [
+          'Distingue una duda de precio de una duda sobre el resultado.',
+          'Valida la inquietud y pregunta antes de ofrecer un descuento.',
+          'Negocia alcance, cantidades y condiciones cuidando el margen.',
+          'Ensaya respuestas a «está caro» y «lo voy a pensar».',
+        ],
+      },
+      {
+        title: 'Cierre, seguimiento y fidelización',
+        subtitle: 'Módulo 06 · Ventas de Alto Impacto',
+        points: [
+          'Identifica señales de compra y usa el silencio al negociar.',
+          'Practica el cierre por resumen, por alternativas y de prueba.',
+          'Redacta un seguimiento de WhatsApp con un próximo paso claro.',
+          'Propón una mejora o un complemento que sí aporte valor.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'liderazgo-2027',
+    viewKey: 'liderazgo-only',
+    category: 'liderazgo',
+    calendarDay: '09',
+    calendarDayName: 'SÁBADO',
+    title: 'Curso de Liderazgo de Alto Impacto',
+    subtitle: 'Dirige un equipo que sepa cómo avanzar.',
+    city: 'Caracas y Valencia',
+    venue: 'Caracas: C.C. Millennium Mall (Sede AISO) · Valencia: Urb. La Viña (Auditorio AISO)',
+    badgeText: 'PREVENTA 2027 · 24 HORAS',
+    badgeColor: 'bg-blue-700 text-white',
+    level: '24 Horas · Sábados Tarde',
+    levelColor: 'text-blue-700 dark:text-blue-400',
+    image: '/images/estudiantes-dinamica-oratoria-caracas.jpg',
+    imageAlt: 'Curso de Liderazgo de Alto Impacto AISO 2027',
+    imagePosition: 'object-center',
+    showFullFlyerInModal: false,
+    highlightBanner:
+      'Preventa de Navidad hasta el 25 de dic. 2026: $100 USD efectivo o $130 USD a tasa BCV · ¡Guía de estudio gratis!',
+    startDate: 'Sábado 9 de enero de 2027',
+    dates: '6 sábados presenciales · Inicio: Sábado 9 de enero de 2027',
+    schedule: 'Sábados · 2:00 p.m. a 6:00 p.m.',
+    duration: '6 sábados presenciales',
+    academicHours: '24 horas académicas presenciales',
+    priceStandard: '$130',
+    priceCashOffer: '$100',
+    registrationFee: 'Guía de estudio gratis incluida · Reserva desde $5',
+    reservationNote:
+      'Preventa de Navidad hasta el 25 de dic. 2026: $100 USD en efectivo · $130 USD en bolívares a tasa BCV',
+    description:
+      'Dirige un equipo que sepa cómo avanzar. Programa presencial de 6 sábados y 24 horas para desarrollar liderazgo moderno, autocontrol bajo presión, delegación efectiva con método SMART y Eisenhower, y resolución estratégica de conflictos.',
+    features: [
+      'Adapta tu forma de dirigir a la experiencia de cada persona.',
+      'Corrige un error sin desmotivar a quien lo cometió.',
+      'Delega tareas con plazos, responsables y criterios de calidad.',
+      'Facilita acuerdos cuando dos personas defienden ideas distintas.',
+    ],
+    coursePractice:
+      'Dos compañeros se culpan por una entrega tardía. Conduce una reunión para aclarar lo ocurrido, asignar tareas y acordar nuevos plazos.',
+    whatsappMessageText:
+      '¡Hola Academia AISO! Quiero inscribirme en la Preventa 2027 del Curso de Liderazgo de Alto Impacto (Inicia Sábado 9 de enero de 2027 · 6 sábados de 2:00 p.m. a 6:00 p.m. · 24 horas).',
+    syllabus: [
+      {
+        title: 'Fundamentos del liderazgo moderno',
+        subtitle: 'Módulo 01 · Liderazgo de Alto Impacto',
+        points: [
+          'Diferencia la autoridad formal, el poder y la influencia.',
+          'Reconoce cómo tus decisiones y tu ejemplo afectan al equipo.',
+          'Adapta tu estilo al nivel de autonomía que exige cada tarea.',
+          'Evalúa tus hábitos de dirección y elige uno para mejorar.',
+        ],
+      },
+      {
+        title: 'Inteligencia emocional y autocontrol',
+        subtitle: 'Módulo 02 · Liderazgo de Alto Impacto',
+        points: [
+          'Identifica las situaciones que suelen provocar una reacción impulsiva.',
+          'Gestiona el estrés y la frustración antes de tomar decisiones.',
+          'Escucha una crítica y distingue los hechos de las interpretaciones.',
+          'Practica una respuesta empática ante un error bajo presión.',
+        ],
+      },
+      {
+        title: 'Comunicación, persuasión e influencia',
+        subtitle: 'Módulo 03 · Liderazgo de Alto Impacto',
+        points: [
+          'Da instrucciones precisas y confirma que se entendieron.',
+          'Alinea el tono y el lenguaje corporal con tu mensaje.',
+          'Usa preguntas abiertas para conocer el punto de vista del equipo.',
+          'Ensaya cómo dar una corrección en privado con ejemplos concretos.',
+        ],
+      },
+      {
+        title: 'Motivación y trabajo en equipo',
+        subtitle: 'Módulo 04 · Liderazgo de Alto Impacto',
+        points: [
+          'Explora qué impulsa a cada integrante a comprometerse.',
+          'Vincula las tareas individuales con una meta compartida.',
+          'Reconoce conductas y aportes específicos para reforzar la confianza.',
+          'Dirige una dinámica para recuperar la participación del grupo.',
+        ],
+      },
+      {
+        title: 'Delegación y productividad',
+        subtitle: 'Módulo 05 · Liderazgo de Alto Impacto',
+        points: [
+          'Formula objetivos medibles y con plazo mediante el método SMART.',
+          'Prioriza lo importante y lo urgente con la matriz de Eisenhower.',
+          'Asigna tareas según capacidades, recursos y autonomía.',
+          'Acuerda puntos de seguimiento sin supervisar cada paso.',
+        ],
+      },
+      {
+        title: 'Conflictos y decisiones estratégicas',
+        subtitle: 'Módulo 06 · Liderazgo de Alto Impacto',
+        points: [
+          'Separa hechos, intereses y posiciones en un desacuerdo.',
+          'Anticipa resistencias al cambio y escucha sus motivos.',
+          'Compara alternativas, riesgos y consecuencias bajo presión.',
+          'Simula una negociación y redacta un plan de acción para el equipo.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'community-ia-2027',
+    viewKey: 'cm-ia-only',
+    category: 'community-ia',
+    calendarDay: '10',
+    calendarDayName: 'DOMINGO',
+    title: 'Community Manager IA Expert',
+    subtitle: 'Convierte una idea en una campaña de redes.',
+    city: 'Caracas y Valencia',
+    venue: 'Caracas: C.C. Millennium Mall (Sede AISO) · Valencia: Urb. La Viña (Auditorio AISO)',
+    badgeText: 'PREVENTA 2027 · 6 DOMINGOS',
+    badgeColor: 'bg-sky-600 text-white',
+    level: '21 Horas · Domingos Mañana',
+    levelColor: 'text-sky-600 dark:text-sky-400',
+    image: '/images/chica-grabandose-instagram.jpg',
+    imageAlt: 'Formación en Community Manager IA Expert de Alto Impacto AISO 2027',
+    imagePosition: 'object-top',
+    showFullFlyerInModal: false,
+    highlightBanner:
+      'Preventa de Navidad hasta el 25 de dic. 2026: $100 USD efectivo o $130 USD a tasa BCV · ¡Guía de estudio gratis!',
+    startDate: 'Domingo 10 de enero de 2027',
+    dates: '6 domingos presenciales · Inicio: Domingo 10 de enero de 2027',
+    schedule: 'Domingos · 9:30 a.m. a 1:00 p.m.',
+    duration: '6 domingos presenciales',
+    academicHours: '21 horas académicas presenciales',
+    priceStandard: '$130',
+    priceCashOffer: '$100',
+    registrationFee: 'Guía de estudio gratis incluida · Reserva desde $5',
+    reservationNote:
+      'Preventa de Navidad hasta el 25 de dic. 2026: $100 USD en efectivo · $130 USD en bolívares a tasa BCV',
+    description:
+      'Convierte una idea en una campaña de redes. Formación en Community Manager IA Expert de Alto Impacto: planifica contenido estratégico, domina ChatGPT, Gemini, Claude, Canva, Meta Business Suite, WhatsApp Business y Meta Ads para marcas y clientes.',
+    features: [
+      'Planifica contenido que responda a los objetivos de una marca.',
+      'Crea textos y piezas visuales con Canva y asistentes de IA.',
+      'Atiende mensajes y convierte consultas en oportunidades de venta.',
+      'Presenta resultados y prepara una propuesta para tus clientes.',
+    ],
+    coursePractice:
+      'Diseña una campaña para un negocio. Prepara el calendario, crea un carrusel y una historia, y decide qué indicadores revisarás.',
     requirements: [
-      "Laptop (fundamental para realizar las prácticas en sala).",
-      "Teléfono inteligente (preferiblemente Android para integración de herramientas).",
-      "Conocimientos de usuario: Solo necesitas saber navegar por internet y manejar tu correo; te guiaremos paso a paso desde el inicio.",
-      "Herramientas y suscripciones: Todo el curso se puede cursar y aprovechar al 100% con herramientas de libre acceso. Si además deseas activar funciones de nivel profesional o comercial (presupuesto estimado opcional de $20 a $100 en herramientas y modelos PRO), te enseñaremos a configurarlas e integrarlas.",
-      "Método de pago internacional (opcional): Útil únicamente si decides activar licencias avanzadas; si no dispones de uno, te orientamos durante el taller con alternativas accesibles."
+      'Laptop o teléfono inteligente para las prácticas con herramientas de IA y diseño.',
+      'Acceso a ChatGPT, Gemini, Claude, Canva, Meta Business Suite y WhatsApp Business.',
     ],
-    whatsappMessageText: "¡Hola Academia AISO! Deseo solicitar información e inscribirme en el Curso Práctico: Inteligencia Artificial Aplicada en Caracas con la Promoción Black Friday (inicio sábado 28 de noviembre).",
+    whatsappMessageText:
+      '¡Hola Academia AISO! Quiero inscribirme en la Preventa 2027 de Community Manager IA Expert de Alto Impacto (Inicia Domingo 10 de enero de 2027 · 6 domingos de 9:30 a.m. a 1:00 p.m.).',
     syllabus: [
       {
-        title: "Sábado 1 (28 de Noviembre): Fundamentos de Google AI y Creación de Sitios Web Completos",
-        subtitle: "De la idea al sitio web publicado (2:00 p.m. a 6:00 p.m.)",
+        title: 'El trabajo del community manager',
+        subtitle: 'Módulo 01 · Community Manager IA Expert',
         points: [
-          "Dominio de Google AI: Configuración y uso de los entornos profesionales de IA que utilizan desarrolladores en todo el mundo.",
-          "Estructuración de instrucciones profesionales (prompts) para diseño, código y comunicación.",
-          "Sitios web completos: Diseña, personaliza y publica páginas funcionales para mostrar tus servicios, portafolio, proyectos o emprendimiento.",
-          "Práctica guiada en vivo en tu propia laptop desde la primera sesión."
-        ]
+          'Delimita tus funciones y los servicios que puedes ofrecer.',
+          'Elige las redes más adecuadas para cada negocio y audiencia.',
+          'Construye un perfil del cliente ideal a partir de sus necesidades.',
+          'Audita la biografía, las publicaciones y la interacción de una cuenta.',
+        ],
       },
       {
-        title: "Sábado 2 (5 de Diciembre): Desarrollo de Aplicaciones Interactivas con IA",
-        subtitle: "Prototipos y herramientas funcionales sin barreras técnicas (2:00 p.m. a 6:00 p.m.)",
+        title: 'Inteligencia artificial aplicada a redes',
+        subtitle: 'Módulo 02 · ChatGPT, Gemini y Claude',
         points: [
-          "Aplicaciones interactivas: Transforma ideas de negocio o estudio en prototipos y apps funcionales guiado paso a paso por inteligencia artificial.",
-          "Integración de formularios, calculadoras, paneles interactivos y adaptación para teléfonos inteligentes.",
-          "Configuración de herramientas gratuitas y orientación sobre modelos PRO comerciales ($20 a $100 opcionales)."
-        ]
+          'Compara respuestas de ChatGPT, Gemini y Claude para una tarea.',
+          'Escribe instrucciones con contexto, audiencia, tono y formato.',
+          'Crea un asistente para agilizar tareas recurrentes de la marca.',
+          'Analiza tendencias y contrasta los datos sobre la competencia.',
+        ],
       },
       {
-        title: "Sábado 3 (12 de Diciembre): Contenido para Redes Sociales, Productividad y Automatización",
-        subtitle: "Comunicación de alto impacto y flujos de trabajo (2:00 p.m. a 6:00 p.m.)",
+        title: 'Estrategia y calendario editorial',
+        subtitle: 'Módulo 03 · Meta Business Suite',
         points: [
-          "Estrategias y contenidos para redes: Genera guiones para Reels/TikTok, carruseles, copys persuasivos y calendarios de contenido en minutos.",
-          "Productividad y automatización: Organiza tus proyectos, sintetiza información y redacta documentos complejos ahorrando horas de trabajo repetitivo.",
-          "Revisión final de los proyectos construidos en tu computadora y entrega de certificados AISO."
-        ]
-      }
-    ]
+          'Define la voz de marca y el objetivo de cada publicación.',
+          'Organiza temas para educar, generar conversación y vender.',
+          'Construye un calendario de contenidos con ayuda de la IA.',
+          'Programa publicaciones y revisa el calendario en Meta Business Suite.',
+        ],
+      },
+      {
+        title: 'Producción de contenido con IA',
+        subtitle: 'Módulo 04 · Copywriting y Canva',
+        points: [
+          'Redacta ganchos, historias breves y llamados a la acción.',
+          'Genera imágenes y revisa su coherencia con la identidad visual.',
+          'Diseña flyers, historias y carruseles con Canva.',
+          'Adapta una misma oferta a varios formatos en una campaña.',
+        ],
+      },
+      {
+        title: 'Gestión de comunidades y ventas',
+        subtitle: 'Módulo 05 · WhatsApp Business',
+        points: [
+          'Diseña acciones para atraer seguidores y estimular la conversación.',
+          'Gestiona comentarios, mensajes y consultas comerciales.',
+          'Configura respuestas rápidas y mensajes en WhatsApp Business.',
+          'Simula la atención de una crítica pública y decide cuándo derivarla.',
+        ],
+      },
+      {
+        title: 'Publicidad, métricas y servicios profesionales',
+        subtitle: 'Módulo 06 · Meta Ads y Portafolio',
+        points: [
+          'Define objetivo, público y presupuesto de una campaña en Meta Ads.',
+          'Interpreta alcance, interacción, conversiones y rentabilidad.',
+          'Prepara un informe con IA y recomienda mejoras según los datos.',
+          'Arma tu portafolio y presenta una propuesta con servicios y tarifas.',
+        ],
+      },
+    ],
   },
   {
-    id: "caracas-oratoria",
-    title: "Curso de Oratoria en Caracas",
-    subtitle: "Descubre todos los secretos de la Oratoria y habla en público exitosamente",
-    city: "Caracas",
-    venue: "Centro Comercial Millennium Mall, Caracas · Sede AISO",
-    badgeText: "CARACAS · MARTES Y JUEVES",
-    badgeColor: "bg-indigo-600 text-white",
-    level: "Certificado de Orador de Alto Impacto",
-    levelColor: "text-indigo-600 dark:text-indigo-400",
-    image: "/assets/aistudio/definitivo_domingos__21__f6be11e1.png",
-    imageAlt: "Flyer oficial Curso de Oratoria presencial en Caracas C.C. Millennium Mall (Inicia Martes 8 de Diciembre)",
-    imagePosition: "object-top",
-    showFullFlyerInModal: true,
-    highlightBanner: "Programa Intensivo: 3 Sesiones (Martes y Jueves · 9:30 a.m. a 1:00 p.m.) · Inicia Martes 08 de Diciembre · Certificado de Orador de Alto Impacto",
-    startDate: "Martes 08 de Diciembre",
-    dates: "Martes 08 de Diciembre, Jueves 10 de Diciembre y Martes 15 de Diciembre",
-    schedule: "Martes y Jueves de 9:30 a.m. a 1:00 p.m.",
-    duration: "3 sesiones intensivas prácticas/teóricas",
-    academicHours: "14 horas académicas",
-    priceStandard: "$125",
-    priceCashOffer: "$100",
-    registrationFee: "$5 (pago móvil / tasa BCV)",
-    reservationNote: "Total Oferta en Efectivo: $100 (efectivo) + $5 (inscripción) = $105",
-    description: "Aprende Oratoria con todas las técnicas y prácticas que necesitas para hablar en público exitosamente. Te ayudaremos a desarrollar tu potencial, creatividad y valentía para hablar en público. Diviértete con nuestros ejercicios para desenvolverte mejor en el escenario y vive la experiencia AISO con tus compañeros de clases en un curso de crecimiento personal y profesional.",
+    id: 'atencion-2027',
+    viewKey: 'atencion-only',
+    category: 'atencion',
+    calendarDay: '14',
+    calendarDayName: 'JUEVES',
+    title: 'Curso de Atención al Cliente',
+    subtitle: 'Atiende un reclamo sin perder la confianza.',
+    city: 'Caracas y Valencia',
+    venue: 'Caracas: C.C. Millennium Mall (Sede AISO) · Valencia: Urb. La Viña (Auditorio AISO)',
+    badgeText: 'PREVENTA 2027 · 3 TURNOS',
+    badgeColor: 'bg-emerald-600 text-white',
+    level: '6 Jueves Presenciales · Mañana, Tarde o Noche',
+    levelColor: 'text-emerald-600 dark:text-emerald-400',
+    image: '/images/estudiantes-entrega-certificado-aiso.jpg',
+    imageAlt: 'Curso de Atención al Cliente AISO 2027',
+    imagePosition: 'object-center',
+    showFullFlyerInModal: false,
+    highlightBanner:
+      'Preventa de Navidad hasta el 25 de dic. 2026: $100 USD efectivo o $130 USD a tasa BCV · 3 turnos a elegir en Caracas y Valencia',
+    startDate: 'Jueves 14 de enero de 2027',
+    dates: '6 jueves presenciales · Inicio: Jueves 14 de enero de 2027',
+    schedule:
+      'Mañana (9:30 a.m. a 1:00 p.m.) · Tarde (2:00 p.m. a 6:00 p.m.) · Noche (6:00 p.m. a 9:00 p.m.)',
+    duration: '6 jueves presenciales',
+    academicHours: '3 turnos disponibles',
+    priceStandard: '$130',
+    priceCashOffer: '$100',
+    registrationFee: 'Guía de estudio gratis incluida · Reserva desde $5',
+    reservationNote:
+      'Preventa de Navidad hasta el 25 de dic. 2026: $100 USD en efectivo · $130 USD en bolívares a tasa BCV',
+    description:
+      'Atiende un reclamo sin perder la confianza. Formación presencial de 6 jueves en Caracas y Valencia con tres turnos disponibles (Mañana, Tarde y Noche) para dominar inteligencia emocional en el servicio, escucha activa, manejo de quejas y fidelización.',
     features: [
-      "Dominio escénico y metodología práctica para el control del miedo",
-      "Estructuración del discurso: captar la atención, hilo conductor, inicio y cierre impactantes",
-      "Manejo de la voz, respiración diafragmática y eliminación de muletillas",
-      "Lenguaje corporal, inteligencia emocional y claves para persuadir e inspirar",
-      "Manejo de participantes difíciles y resolución de imprevistos en vivo",
-      "Presentación del discurso final con micrófono ante familiares y amigos + Certificado de Orador de Alto Impacto"
+      'Identifica lo que el cliente realmente espera de la conversación.',
+      'Cuida el tono de voz y los gestos cuando hay tensión.',
+      'Responde a una queja con empatía, límites y opciones viables.',
+      'Cierra cada atención con un acuerdo y un próximo paso.',
     ],
-    whatsappMessageText: "¡Hola Academia AISO! Deseo solicitar información e inscribirme en el Curso de Oratoria presencial en Caracas (Inicia Martes 08 de Diciembre · Martes y Jueves de 9:30 a.m. a 1:00 p.m.).",
+    coursePractice:
+      'Un pedido llegó tarde y el cliente está molesto. Escucha su reclamo, valida lo ocurrido y acuerda una solución que puedas cumplir.',
+    whatsappMessageText:
+      '¡Hola Academia AISO! Quiero inscribirme en la Preventa 2027 del Curso de Atención al Cliente (Inicia Jueves 14 de enero de 2027 · Caracas o Valencia · Mañana, Tarde o Noche).',
     syllabus: [
       {
-        title: "Módulo 1: Fundamentos, Control Escénico y Estructura del Mensaje",
-        subtitle: "Martes 08 de Diciembre | 9:30 a.m. a 1:00 p.m.",
+        title: 'Fundamentos de la atención al cliente',
+        subtitle: 'Módulo 01 · Atención al Cliente',
         points: [
-          "Introducción al estudio de la Oratoria y aplicaciones prácticas.",
-          "Dominio escénico y metodología para el control del miedo.",
-          "Estructuración del discurso: captar la atención, hilo conductor, técnicas de inicio y cierre impactantes.",
-          "Ejercicios prácticos en clase desde el primer día."
-        ]
+          'Identifica qué espera el cliente en cada etapa del servicio.',
+          'Reconoce distintos perfiles y adapta tu forma de atender.',
+          'Cuida el saludo, la disposición y la primera impresión.',
+          'Compara dos experiencias de servicio y detecta qué cambiarías.',
+        ],
       },
       {
-        title: "Módulo 2: Voz, Lenguaje Corporal y Persuasión",
-        subtitle: "Jueves 10 de Diciembre | 9:30 a.m. a 1:00 p.m.",
+        title: 'Inteligencia emocional en el servicio',
+        subtitle: 'Módulo 02 · Atención al Cliente',
         points: [
-          "Manejo de la voz, respiración diafragmática y eliminación de muletillas.",
-          "Lenguaje Corporal.",
-          "Claves para persuadir, inspirar y organizar ideas con impacto.",
-          "Inteligencia Emocional.",
-          "Manejo de participantes difíciles y resolución de imprevistos."
-        ]
+          'Reconoce señales de tensión en ti y en la otra persona.',
+          'Regula tu respuesta cuando trabajas bajo presión.',
+          'Valida la emoción del cliente sin prometer una solución imposible.',
+          'Ensaya cómo atender a una persona que llega molesta.',
+        ],
       },
       {
-        title: "Módulo 3: Presentación, Micrófono y Evaluación Final",
-        subtitle: "Martes 15 de Diciembre | 9:30 a.m. a 1:00 p.m.",
+        title: 'Comunicación verbal y no verbal',
+        subtitle: 'Módulo 03 · Atención al Cliente',
         points: [
-          "Presentación del discurso final ante el grupo, familiares y amigos.",
-          "Entrega de certificados."
-        ]
-      }
-    ]
+          'Observa cómo influyen la postura, la mirada y la expresión facial.',
+          'Ajusta tono, ritmo, volumen, pronunciación y pausas.',
+          'Sustituye frases que cierran la conversación por opciones útiles.',
+          'Practica una explicación breve en persona y por teléfono.',
+        ],
+      },
+      {
+        title: 'Escucha activa y preguntas efectivas',
+        subtitle: 'Módulo 04 · Atención al Cliente',
+        points: [
+          'Escucha sin interrumpir ni adelantar la respuesta.',
+          'Usa preguntas abiertas para conocer la situación.',
+          'Precisa los detalles y confirma lo que entendiste con tus palabras.',
+          'Explica el siguiente paso con claridad y asertividad.',
+        ],
+      },
+      {
+        title: 'Quejas, reclamos y conversaciones difíciles',
+        subtitle: 'Módulo 05 · Atención al Cliente',
+        points: [
+          'Distingue el problema concreto de la reacción emocional.',
+          'Ofrece alternativas dentro de tus posibilidades reales.',
+          'Pon límites con respeto y reconoce cuándo derivar un caso.',
+          'Simula un reclamo por demora y negocia una solución viable.',
+        ],
+      },
+      {
+        title: 'Cierre de la atención y fidelización',
+        subtitle: 'Módulo 06 · Atención al Cliente',
+        points: [
+          'Aplica el principio de reciprocidad con un gesto de servicio útil.',
+          'Anticipa necesidades para superar expectativas de forma realista.',
+          'Confirma el acuerdo, el seguimiento y la satisfacción del cliente.',
+          'Practica un caso completo desde el saludo hasta la despedida.',
+        ],
+      },
+    ],
+    scheduleVariants: [
+      {
+        id: 'manana',
+        tabLabel: 'Turno Mañana',
+        shortLabel: '9:30 a.m. - 1:00 p.m.',
+        dayHeaderLabel: 'Jueves · Turno Mañana',
+        turnLabel: 'Mañana',
+        badgeText: 'MAÑANA · 9:30 A.M.',
+        highlightBanner: '6 jueves presenciales · Turno Mañana (9:30 a.m. a 1:00 p.m.) · Caracas y Valencia',
+        startDate: 'Jueves 14 de enero de 2027',
+        dates: '6 jueves presenciales desde el 14 de enero de 2027',
+        schedule: '9:30 a.m. a 1:00 p.m.',
+        duration: '6 jueves presenciales',
+        academicHours: 'Turno Mañana',
+        whatsappMessageText:
+          '¡Hola Academia AISO! Quiero inscribirme en Atención al Cliente 2027 en el Turno Mañana (9:30 a.m. a 1:00 p.m.).',
+        syllabus: [],
+      },
+      {
+        id: 'tarde',
+        tabLabel: 'Turno Tarde',
+        shortLabel: '2:00 p.m. - 6:00 p.m.',
+        dayHeaderLabel: 'Jueves · Turno Tarde',
+        turnLabel: 'Tarde',
+        badgeText: 'TARDE · 2:00 P.M.',
+        highlightBanner: '6 jueves presenciales · Turno Tarde (2:00 p.m. a 6:00 p.m.) · Caracas y Valencia',
+        startDate: 'Jueves 14 de enero de 2027',
+        dates: '6 jueves presenciales desde el 14 de enero de 2027',
+        schedule: '2:00 p.m. a 6:00 p.m.',
+        duration: '6 jueves presenciales',
+        academicHours: 'Turno Tarde',
+        whatsappMessageText:
+          '¡Hola Academia AISO! Quiero inscribirme en Atención al Cliente 2027 en el Turno Tarde (2:00 p.m. a 6:00 p.m.).',
+        syllabus: [],
+      },
+      {
+        id: 'noche',
+        tabLabel: 'Turno Noche',
+        shortLabel: '6:00 p.m. - 9:00 p.m.',
+        dayHeaderLabel: 'Jueves · Turno Noche',
+        turnLabel: 'Noche',
+        badgeText: 'NOCHE · 6:00 P.M.',
+        highlightBanner: '6 jueves presenciales · Turno Noche (6:00 p.m. a 9:00 p.m.) · Caracas y Valencia',
+        startDate: 'Jueves 14 de enero de 2027',
+        dates: '6 jueves presenciales desde el 14 de enero de 2027',
+        schedule: '6:00 p.m. a 9:00 p.m.',
+        duration: '6 jueves presenciales',
+        academicHours: 'Turno Noche',
+        whatsappMessageText:
+          '¡Hola Academia AISO! Quiero inscribirme en Atención al Cliente 2027 en el Turno Noche (6:00 p.m. a 9:00 p.m.).',
+        syllabus: [],
+      },
+    ],
   },
-  {
-    id: "caracas-atencion",
-    title: "Curso de Atención al Cliente de Alto Impacto (Caracas)",
-    subtitle: "Convierte cada conversación en una oportunidad · Fortalece tus habilidades de atención, comunicación y servicio",
-    city: "Caracas",
-    venue: "Academia AISO, Centro Comercial Millennium Mall, Caracas",
-    badgeText: "CARACAS · MAÑANA O NOCHE",
-    badgeColor: "bg-emerald-600 text-white",
-    level: "3 Clases Prácticas",
-    levelColor: "text-emerald-600 dark:text-emerald-400",
-    image: "/assets/aistudio/Dise_o_sin_t_tulo__5__982c2d7c.png",
-    imageAlt: "Flyer oficial Curso de Atención al Cliente en Caracas",
-    imagePosition: "object-top",
-    showFullFlyerInModal: true,
-    highlightBanner: "3 Clases (9 horas) · Inicia Jueves 19 de Noviembre · Turno Mañana (9:30 a.m. a 1:00 p.m.) o Noche (6:00 p.m. a 8:30 p.m.)",
-    startDate: "Jueves 19 de Noviembre",
-    dates: "Jueves 19, 26 de noviembre y 3 de diciembre",
-    schedule: "Matutino: 9:30 a.m. a 1:00 p.m. | Nocturno: 6:00 p.m. a 8:30 p.m.",
-    duration: "3 Clases | 9 horas de formación",
-    academicHours: "9 horas de formación práctica",
-    priceStandard: "$45",
-    registrationFee: "$5 (incluida en la inversión total de $45)",
-    reservationNote: "Inversión total: $45 (incluida la inscripción de $5)",
-    whatsappMessageText: "¡Hola Academia AISO! Deseo recibir información y reservar mi cupo en el Curso de Atención al Cliente de Alto Impacto en Caracas (inicia jueves 19 de noviembre).",
-    description: "La forma en que escuchas, te expresas y respondes puede marcar la diferencia entre una compra ocasional y una relación duradera. En la Academia AISO te ofrecemos una formación práctica de 3 clases para fortalecer tu comunicación, gestionar tus emociones y brindar un servicio que destaque por su empatía, claridad y profesionalismo.",
-    features: [
-      "Gestiona tus emociones al atender: mantén la calma bajo presión y escucha con empatía",
-      "Proyecta confianza y disposición a través de tu postura, gestos y expresión corporal",
-      "Comunica con claridad trabajando tono, volumen, pausas y pronunciación",
-      "Persuade con argumentos y empatía para ayudar al cliente a tomar decisiones informadas",
-      "Responde con criterio y profesionalismo ante quejas, conversaciones tensas y clientes exigentes",
-      "Dos horarios a elegir: Matutino (9:30 a.m. a 1:00 p.m.) o Nocturno (6:00 p.m. a 8:30 p.m.)"
-    ],
-    syllabus: [
-      {
-        title: "Clase 1: Inteligencia Emocional y Lenguaje Corporal",
-        subtitle: "Jueves 19 de Noviembre | 9:30 a.m. a 1:00 p.m. o 6:00 p.m. a 8:30 p.m.",
-        points: [
-          "Gestiona tus emociones al atender: Aprende a reconocer tus reacciones, mantener la calma bajo presión y escuchar con empatía para comprender mejor las necesidades de tus clientes.",
-          "Proyecta confianza y disposición: Descubre cómo tu postura, tus gestos y tu expresión influyen en la atención. Aprende a transmitir seguridad, cercanía y profesionalismo desde el primer contacto."
-        ]
-      },
-      {
-        title: "Clase 2: Voz, Dicción y Persuasión",
-        subtitle: "Jueves 26 de Noviembre | 9:30 a.m. a 1:00 p.m. o 6:00 p.m. a 8:30 p.m.",
-        points: [
-          "Comunica con claridad: Trabaja el tono, el volumen, las pausas y la pronunciación para explicar tus ideas con seguridad y hacer que tu mensaje se comprenda mejor.",
-          "Persuade con argumentos y empatía: Aprende a identificar necesidades, presentar los beneficios de tu producto o servicio y orientar la conversación para ayudar al cliente a tomar una decisión informada."
-        ]
-      },
-      {
-        title: "Clase 3: Manejo de Situaciones Difíciles",
-        subtitle: "Jueves 3 de Diciembre | 9:30 a.m. a 1:00 p.m. o 6:00 p.m. a 8:30 p.m.",
-        points: [
-          "Responde con criterio y profesionalismo: Desarrolla herramientas para atender quejas, manejar conversaciones tensas y responder de forma asertiva ante clientes molestos o exigentes.",
-          "Límites y soluciones: Aprende a establecer límites con respeto, evitar confrontaciones innecesarias y orientar la conversación hacia soluciones, cuidando tanto la relación con el cliente como tu equilibrio emocional."
-        ]
-      }
-    ]
-  },
-  {
-    id: "valencia-oratoria",
-    title: "Curso de Oratoria en Valencia",
-    subtitle: "Descubre todos los secretos de la Oratoria y habla en público exitosamente",
-    city: "Valencia",
-    venue: "Urb. La Viña, Valencia · Sede AISO",
-    badgeText: "VALENCIA · MATUTINO",
-    badgeColor: "bg-indigo-600 text-white",
-    level: "Certificado de Orador de Alto Impacto",
-    levelColor: "text-indigo-600 dark:text-indigo-400",
-    image: "/assets/aistudio/WhatsApp_Image_2026-11-23_at_2.50.35_PM_83adca84.jpeg",
-    imageAlt: "Flyer oficial Curso de Oratoria presencial en Valencia",
-    imagePosition: "object-top",
-    showFullFlyerInModal: true,
-    highlightBanner: "Programa Intensivo: 3 Jueves · 9:30 a.m. a 1:00 p.m. · Certificado de Orador de Alto Impacto",
-    startDate: "Jueves 26 de Noviembre",
-    dates: "Jueves: 26 de Noviembre, 03 y 10 de Diciembre",
-    schedule: "9:30 a.m. a 1:00 p.m.",
-    duration: "3 Jueves intensivos prácticos/teóricos",
-    academicHours: "14 horas académicas",
-    priceStandard: "$85",
-    priceCashOffer: "$60",
-    registrationFee: "$5 (pago móvil / tasa BCV)",
-    reservationNote: "Total Oferta en Efectivo: $60 (efectivo) + $5 (inscripción) = $65",
-    description: "Aprende Oratoria con todas las técnicas y prácticas que necesitas para hablar en público exitosamente. Te ayudaremos a desarrollar tu potencial, creatividad y valentía con ejercicios para desenvolverte mejor en el escenario y vivir una gran experiencia de crecimiento personal y profesional.",
-    features: [
-      "Dominio escénico y metodología práctica para el control del miedo",
-      "Estructuración del discurso: captar la atención, hilo conductor, inicio y cierre impactantes",
-      "Manejo de la voz, respiración diafragmática y eliminación de muletillas",
-      "Lenguaje corporal, inteligencia emocional y claves para persuadir e inspirar",
-      "Manejo de participantes difíciles y resolución de imprevistos en vivo",
-      "Presentación del discurso final con micrófono + Entrega de certificados"
-    ],
-    syllabus: [
-      {
-        title: "Módulo 1: Fundamentos, Control Escénico y Estructura del Mensaje",
-        subtitle: "Jueves 26 de Noviembre | 9:30 a.m. a 1:00 p.m.",
-        points: [
-          "Introducción al estudio de la Oratoria y aplicaciones prácticas.",
-          "Dominio escénico y metodología para el control del miedo.",
-          "Estructuración del discurso: captar la atención, hilo conductor, técnicas de inicio y cierre impactantes.",
-          "Ejercicios prácticos en clase desde el primer día."
-        ]
-      },
-      {
-        title: "Módulo 2: Voz, Lenguaje Corporal y Persuasión",
-        subtitle: "Jueves 03 de Diciembre | 9:30 a.m. a 1:00 p.m.",
-        points: [
-          "Manejo de la voz, respiración diafragmática y eliminación de muletillas.",
-          "Lenguaje Corporal.",
-          "Claves para persuadir, inspirar y organizar ideas con impacto.",
-          "Inteligencia Emocional.",
-          "Manejo de participantes difíciles y resolución de imprevistos."
-        ]
-      },
-      {
-        title: "Módulo 3: Presentación, Micrófono y Evaluación Final",
-        subtitle: "Jueves 10 de Diciembre | 9:30 a.m. a 1:00 p.m.",
-        points: [
-          "Presentación del discurso final.",
-          "Entrega de certificados."
-        ]
-      }
-    ]
-  },
-  {
-    id: "valencia-atencion",
-    title: "Curso de Atención al Cliente de Alto Impacto (Valencia)",
-    subtitle: "Convierte cada conversación en una oportunidad",
-    city: "Valencia",
-    venue: "Academia AISO, Valencia, Urb. La Viña",
-    badgeText: "VALENCIA · VESPERTINO",
-    badgeColor: "bg-emerald-600 text-white",
-    level: "3 Clases Prácticas",
-    levelColor: "text-emerald-600 dark:text-emerald-400",
-    image: "/assets/aistudio/WhatsApp_Image_2026-11-16_at_11.13.18_AM__1__a51b56bc.jpeg",
-    imageAlt: "Flyer oficial Curso de Atención al Cliente de Alto Impacto en Valencia",
-    imagePosition: "object-top",
-    showFullFlyerInModal: true,
-    highlightBanner: "Formación Práctica: 3 Clases (9 horas) · Inicia Sábado 28 de Noviembre · 3:30 p.m. a 6:00 p.m.",
-    startDate: "Sábado 28 de Noviembre",
-    dates: "Sábados: 28 de noviembre, 5 y 12 de diciembre",
-    schedule: "Vespertino: 3:30 p.m. a 6:00 p.m.",
-    duration: "3 Clases | 9 horas de formación",
-    academicHours: "9 horas de formación práctica",
-    priceStandard: "$45",
-    registrationFee: "$5 (incluida en la inversión total de $45)",
-    reservationNote: "Inversión total: $45 (incluida la inscripción de $5)",
-    whatsappMessageText: "¡Hola Academia AISO! Deseo recibir información y reservar mi cupo en el Curso de Atención al Cliente de Alto Impacto en Valencia (inicia sábado 28 de noviembre).",
-    description: "La forma en que escuchas, te expresas y respondes puede marcar la diferencia entre una compra ocasional y una relación duradera. En la Academia AISO te ofrecemos una formación práctica de 3 clases para fortalecer tu comunicación, gestionar tus emociones y brindar un servicio que destaque por su empatía, claridad y profesionalismo.",
-    features: [
-      "Gestiona tus emociones al atender: mantén la calma bajo presión y escucha con empatía",
-      "Proyecta confianza y disposición a través de tu postura, gestos y expresión corporal",
-      "Comunica con claridad trabajando tono, volumen, pausas y pronunciación",
-      "Persuade con argumentos y empatía para ayudar al cliente a tomar decisiones informadas",
-      "Responde con criterio y profesionalismo ante quejas, conversaciones tensas y clientes exigentes",
-      "Establece límites con respeto y orienta cada conversación hacia soluciones efectivas"
-    ],
-    syllabus: [
-      {
-        title: "Clase 1: Inteligencia Emocional y Lenguaje Corporal",
-        subtitle: "Sábado 28 de Noviembre | 3:30 p.m. a 6:00 p.m.",
-        points: [
-          "Gestiona tus emociones al atender: Aprende a reconocer tus reacciones, mantener la calma bajo presión y escuchar con empatía para comprender mejor las necesidades de tus clientes.",
-          "Proyecta confianza y disposición: Descubre cómo tu postura, tus gestos y tu expresión influyen en la atención. Aprende a transmitir seguridad, cercanía y profesionalismo desde el primer contacto."
-        ]
-      },
-      {
-        title: "Clase 2: Voz, Dicción y Persuasión",
-        subtitle: "Sábado 5 de Diciembre | 3:30 p.m. a 6:00 p.m.",
-        points: [
-          "Comunica con claridad: Trabaja el tono, el volumen, las pausas y la pronunciación para explicar tus ideas con seguridad y hacer que tu mensaje se comprenda mejor.",
-          "Persuade con argumentos y empatía: Aprende a identificar necesidades, presentar los beneficios de tu producto o servicio y orientar la conversación para ayudar al cliente a tomar una decisión informada."
-        ]
-      },
-      {
-        title: "Clase 3: Manejo de Situaciones Difíciles",
-        subtitle: "Sábado 12 de Diciembre | 3:30 p.m. a 6:00 p.m.",
-        points: [
-          "Responde con criterio y profesionalismo: Desarrolla herramientas para atender quejas, manejar conversaciones tensas y responder de forma asertiva ante clientes molestos o exigentes.",
-          "Límites y soluciones: Aprende a establecer límites con respeto, evitar confrontaciones innecesarias y orientar la conversación hacia soluciones, cuidando tanto la relación con el cliente como tu equilibrio emocional."
-        ]
-      }
-    ]
-  },
-  {
-    id: "barinas-etiqueta",
-    title: "Clase de Introducción a la Etiqueta y al Protocolo",
-    subtitle: "Aprende los principios que te llevarán al éxito · Educación, seguridad, imagen y cortesía",
-    city: "Barinas",
-    venue: "Hotel Bristol, Barinas · Academia AISO",
-    badgeText: "BARINAS · DOMINGO 22 NOV",
-    badgeColor: "bg-amber-600 text-white",
-    level: "Con el Magíster Eduardo Salguero",
-    levelColor: "text-amber-700 dark:text-amber-400",
-    image: "/assets/aistudio/WhatsApp_Image_2026-11-18_at_11.01.16_AM_d435da4f.jpeg",
-    imageAlt: "Flyer oficial Clase de Introducción a la Etiqueta y al Protocolo en Hotel Bristol, Barinas",
-    imagePosition: "object-top",
-    showFullFlyerInModal: true,
-    highlightBanner: "Domingo 22 de Noviembre · 8:30 a. m. a 1:00 p. m. · Hotel Bristol, Barinas · Dictado por el MSc. Eduardo Salguero",
-    startDate: "Domingo 22 de Noviembre",
-    dates: "Domingo 22 de noviembre",
-    schedule: "De 8:30 a. m. a 1:00 p. m.",
-    duration: "Clase Magistral Intensiva (4.5 horas)",
-    academicHours: "8:30 a. m. a 1:00 p. m.",
-    priceStandard: "$35",
-    priceCashOffer: "$25",
-    registrationFee: "$5 (incluida en la inversión de $35 en bolívares BCV)",
-    reservationNote: "Inscripción: $5 · Inversión: $35 en bolívares BCV (incluye la inscripción) · Promoción: $25 en efectivo",
-    whatsappMessageText: "Hola! Estoy interesado en inscribirme en el curso Clase de Introducción a la Etiqueta y al Protocolo (Sede Barinas), vi la información en el sitio web.",
-    description: "Tu manera de presentarte, comunicarte y relacionarte influye en la impresión que dejas en los demás. Cada saludo, cada gesto y cada conversación son oportunidades para demostrar educación, seguridad y respeto. Academia AISO te invita a conocer los principios de la etiqueta y el protocolo para desenvolverte con mayor confianza en tu vida personal, social y profesional, a cargo del magíster en Educación Superior Eduardo Salguero.",
-    features: [
-      "Fundamentos de etiqueta y protocolo: diferencias y aplicación personal, social y profesional",
-      "Imagen y presentación personal: cuidado personal, postura y vestimenta adecuada a la ocasión",
-      "El arte de saludar y presentarse: iniciar interacciones, presentar personas y trato respetuoso",
-      "Comunicación y buenos modales: escucha atenta, tono de voz, lenguaje corporal y cortesía",
-      "Etiqueta en la mesa: uso básico de servilleta, cubiertos, cristalería y comportamiento en comidas",
-      "Protocolo social y profesional: puntualidad, reuniones, rol de anfitrión/invitado y precedencia",
-      "Aplicación en la vida cotidiana: identificación de errores frecuentes y actuación con buen criterio"
-    ],
-    syllabus: [
-      {
-        title: "01. Fundamentos de etiqueta y protocolo",
-        subtitle: "Domingo 22 de Noviembre · Hotel Bristol, Barinas",
-        points: [
-          "Qué significan la etiqueta y el protocolo, cuáles son sus diferencias y cómo se aplican en situaciones personales, sociales y profesionales."
-        ]
-      },
-      {
-        title: "02. Imagen y presentación personal",
-        subtitle: "Proyección, presencia y contexto",
-        points: [
-          "La importancia del cuidado personal, la postura y la elección de una vestimenta adecuada al contexto y a la ocasión."
-        ]
-      },
-      {
-        title: "03. El arte de saludar y presentarse",
-        subtitle: "Primera impresión y distinción en el trato",
-        points: [
-          "Cómo iniciar una interacción, presentar a otras personas y utilizar formas de trato respetuosas."
-        ]
-      },
-      {
-        title: "04. Comunicación y buenos modales",
-        subtitle: "Elegancia en la conversación y consideración hacia los demás",
-        points: [
-          "Escucha atenta, tono de voz, lenguaje corporal y cortesía para participar en una conversación."
-        ]
-      },
-      {
-        title: "05. Etiqueta en la mesa",
-        subtitle: "Destreza y seguridad en encuentros gastronómicos y ejecutivos",
-        points: [
-          "Uso básico de la servilleta, los cubiertos y la cristalería, junto con las pautas de comportamiento durante una comida."
-        ]
-      },
-      {
-        title: "06. Protocolo social y profesional",
-        subtitle: "Excelencia en eventos, reuniones y precedencia",
-        points: [
-          "Puntualidad, comportamiento en reuniones, responsabilidades del anfitrión y del invitado, y nociones básicas sobre el orden de precedencia."
-        ]
-      },
-      {
-        title: "07. Aplicación en la vida cotidiana",
-        subtitle: "Criterio práctico y seguridad en cada ocasión",
-        points: [
-          "Identificación de errores frecuentes y análisis de situaciones para aprender a actuar con seguridad, respeto y buen criterio."
-        ]
-      }
-    ]
-  }
 ];
-

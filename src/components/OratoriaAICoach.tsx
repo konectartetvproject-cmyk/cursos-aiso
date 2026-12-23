@@ -1,64 +1,60 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   Send,
-  Mic2,
-  User,
-  Clock,
-  Sliders,
-  Copy,
-  Check,
-  Download,
-  Printer,
-  Edit3,
-  RotateCcw,
-  Footprints,
-  Eye,
-  Hand,
-  Sparkles,
-  FileText,
-  Presentation,
-  BellRing,
-  Flag,
-  HeartHandshake,
-  Star,
-  MessageSquare,
-  Wand2,
-  ArrowDown,
-  ChevronUp,
-  Play,
   BookOpen,
-  Gamepad2,
-  Settings,
   Mic,
   Globe,
+  Gamepad2,
+  MessageSquare,
+  Plus,
+  Trash2,
+  CheckCircle2,
+  AlertCircle,
+  Play,
+  Pause,
+  RotateCcw,
+  Copy,
+  Check,
+  Sparkles,
+  ArrowRight,
+  Cloud,
+  CloudOff,
+  SlidersHorizontal,
+  GraduationCap,
+  Clock,
+  ChevronRight,
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { useAuth } from '../context/AuthContext';
 import {
-  SPECIALIST_MODES,
-  SpecialistModeConfig,
-  StudentLabProfile,
-} from '../data/aisoBookV07Data';
+  completeCloudLessonQuiz,
+  createFirestoreSafeId,
+  deleteCloudLesson,
+  deleteCloudTutorSession,
+  ensureStudentCloudProfile,
+  loadCloudLessons,
+  loadCloudSessionMessages,
+  loadCloudTutorSessions,
+  markCloudLessonPracticeDone,
+  OratoriaLessonItem,
+  OratoriaLevel,
+  OratoriaScenario,
+  readLocalLessons,
+  readLocalSessionMessages,
+  readLocalSessions,
+  saveCloudLesson,
+  saveCloudTutorTurn,
+  StudentCloudProfile,
+  TutorChatMessage,
+  TutorChatSession,
+  updateStudentCloudProfile,
+  writeLocalLessons,
+  writeLocalSessionMessages,
+  writeLocalSessions,
+} from '../lib/oratoriaTutorStorage';
 import SpeechEditorialAnalyzer from './lab/SpeechEditorialAnalyzer';
 import RhetoricalDictionaryAI from './lab/RhetoricalDictionaryAI';
 import DeclamationAndEnglishLab from './lab/DeclamationAndEnglishLab';
 import StudentArcadeGames from './lab/StudentArcadeGames';
-
-export interface DynamicStep {
-  id: number;
-  title: string;
-  content: string;
-  coachingTip: string;
-}
-
-interface ChatMessage {
-  id: string;
-  role: 'user' | 'assistant';
-  text: string;
-  timestamp: string;
-  modeBadge?: string;
-  updatedSteps?: boolean;
-  suggestedQuestions?: string[];
-}
 
 export type LabModuleTab =
   | 'tutor'
@@ -67,145 +63,12 @@ export type LabModuleTab =
   | 'declamation'
   | 'arcade';
 
-const STEP_META: Record<
-  number,
-  { icon: React.ReactNode; phase: string; isVerbal: boolean }
-> = {
-  1: {
-    icon: <Footprints className="w-5 h-5" />,
-    phase: 'Momento I: Preparar el encuentro · No Verbal',
-    isVerbal: false,
-  },
-  2: {
-    icon: <Eye className="w-5 h-5" />,
-    phase: 'Momento I: Preparar el encuentro · No Verbal',
-    isVerbal: false,
-  },
-  3: {
-    icon: <Hand className="w-5 h-5" />,
-    phase: 'Momento I: Preparar el encuentro · Verbal',
-    isVerbal: true,
-  },
-  4: {
-    icon: <Sparkles className="w-5 h-5" />,
-    phase: 'Momento II: Compartir el mensaje (I01–I10) · Verbal',
-    isVerbal: true,
-  },
-  5: {
-    icon: <User className="w-5 h-5" />,
-    phase: 'Momento II: Compartir el mensaje · Verbal',
-    isVerbal: true,
-  },
-  6: {
-    icon: <FileText className="w-5 h-5" />,
-    phase: 'Momento II: Compartir el mensaje · Verbal',
-    isVerbal: true,
-  },
-  7: {
-    icon: <Presentation className="w-5 h-5" />,
-    phase: 'Momento II: Método AISO (Concepto → Historia → Técnicas) · Verbal',
-    isVerbal: true,
-  },
-  8: {
-    icon: <BellRing className="w-5 h-5" />,
-    phase: 'Momento III: Cerrar el encuentro · Verbal',
-    isVerbal: true,
-  },
-  9: {
-    icon: <Flag className="w-5 h-5" />,
-    phase: 'Momento III: Técnica de Conclusión (C01–C09) · Verbal',
-    isVerbal: true,
-  },
-  10: {
-    icon: <HeartHandshake className="w-5 h-5" />,
-    phase: 'Momento III: Cerrar el encuentro · Verbal',
-    isVerbal: true,
-  },
-  11: {
-    icon: <Star className="w-5 h-5" />,
-    phase: 'Momento III: Cerrar el encuentro · No Verbal',
-    isVerbal: false,
-  },
-};
+type LessonStage = 'theory' | 'example' | 'practice' | 'quiz';
+type LessonPanelMode = 'active' | 'library';
+type LessonFilter = 'all' | 'pending' | 'completed';
 
-const buildInitialSteps = (speakerName: string): DynamicStep[] => [
-  {
-    id: 1,
-    title: 'Entrar al Escenario',
-    content:
-      'Camina con serenidad hasta el centro del escenario, aparta por completo cualquier hoja, ficha o papel de lectura (Regla AISO v07) y sitúate con comodidad.',
-    coachingTip: 'No comiences a hablar mientras caminas; llega primero a tu punto de apoyo.',
-  },
-  {
-    id: 2,
-    title: 'Mirar al Público',
-    content:
-      'Haz una pausa de 3 segundos en silencio distribuyendo la atención visual con naturalidad por la izquierda, el centro y la derecha de la sala.',
-    coachingTip: 'El contacto visual sereno prepara la escucha del grupo sin rigidez.',
-  },
-  {
-    id: 3,
-    title: 'Saludar',
-    content:
-      '"Muy buenos días a todas y todos los presentes. Es un privilegio compartir este encuentro con ustedes."',
-    coachingTip: 'Saludo breve, cordial y acorde al contexto (Cap. 3 v07).',
-  },
-  {
-    id: 4,
-    title: 'Técnica de Inicio',
-    content:
-      '"[Técnica I01 — Interrogación retórica] ¿Qué cambiaría en nuestros equipos si antes de responder dedicáramos treinta segundos a comprender la necesidad real de quien nos habla?"',
-    coachingTip: 'Orden obligatorio AISO v07: capta el interés en el Paso 4 ANTES de presentar tu nombre en el Paso 5.',
-  },
-  {
-    id: 5,
-    title: 'Nombre del Orador',
-    content: `"Mi nombre es ${speakerName}..."`,
-    coachingTip: 'Preséntate con verdad y sobriedad, sin recitar un currículum extenso.',
-  },
-  {
-    id: 6,
-    title: 'Nombre del Tema',
-    content:
-      '"...y hoy hablaremos sobre: Escuchar antes de responder para construir acuerdos claros."',
-    coachingTip: 'Delimita con claridad el tema y su relevancia real para quienes escuchan.',
-  },
-  {
-    id: 7,
-    title: 'Desarrollo del Discurso',
-    content:
-      '1. FASE 1 — CONCEPTO: Escuchar con propósito consiste en atender sin interrumpir para comprender la necesidad detrás de cada mensaje.\n\n-> PUENTE 1 (Del Concepto a la Historia): "Para ver esta idea en una situación concreta, imaginemos esta escena..."\n\n2. FASE 2 — HISTORIA (Escena hipotética honesta en 3 movimientos): [Situación] Un equipo tiene una entrega urgente un viernes por la tarde. [Dificultad] Dos áreas discuten sin escucharse y el proyecto se detiene. [Decisión y aprendizaje] Al hacer una pausa estratégica y confirmar el punto central en una oración, resuelven el bloqueo en diez minutos.\n\n-> PUENTE 2 (De la Historia a las Técnicas): "A partir de esta escena, propongo estas acciones concretas..."\n\n3. FASE 3 — TÉCNICAS O CONSEJOS:\n• Acción 1: Escuchar la pregunta completa antes de responder.\n• Acción 2: Confirmar el sentido de lo escuchado en una oración breve.',
-    coachingTip: 'Recorre las 3 fases (Concepto → Puente → Historia → Puente → Técnicas) con tus propias palabras, sin leer.',
-  },
-  {
-    id: 8,
-    title: 'Anunciar Conclusión',
-    content: '"Para concluir esta intervención..."',
-    coachingTip: 'Avisa con claridad que la exposición llega a su cierre sin abrir un tema nuevo.',
-  },
-  {
-    id: 9,
-    title: 'Técnica de Conclusión',
-    content:
-      '"[Técnica C07 — Invitación] Los invito a que en su próxima reunión practiquen una pausa consciente de dos segundos antes de contestar la pregunta más exigente."',
-    coachingTip: 'Propón una acción concreta, cercana y realizable respetando la autonomía del público.',
-  },
-  {
-    id: 10,
-    title: 'Decir Gracias',
-    content: '"Muchas gracias."',
-    coachingTip: 'Dilo con sobriedad y firmeza mirando al frente, sin añadir "eso es todo".',
-  },
-  {
-    id: 11,
-    title: 'Recibir Aplausos',
-    content:
-      'Permanece con calma durante 3 segundos recibiendo los aplausos o la respuesta de la sala con un gesto de gratitud antes de retirarte sin prisa.',
-    coachingTip: 'Nunca te retires apresuradamente mientras aún estás diciendo gracias.',
-  },
-];
-
-const SCENARIO_OPTIONS: StudentLabProfile['scenario'][] = [
+const LEVEL_OPTIONS: OratoriaLevel[] = ['Inicial', 'Intermedio', 'Avanzado'];
+const SCENARIO_OPTIONS: OratoriaScenario[] = [
   'Profesional',
   'Ventas',
   'Académico/Tesis',
@@ -215,127 +78,83 @@ const SCENARIO_OPTIONS: StudentLabProfile['scenario'][] = [
   'Brindis',
 ];
 
-const LEVEL_OPTIONS: StudentLabProfile['level'][] = [
-  'Inicial',
-  'Intermedio',
-  'Avanzado',
+const QUICK_TUTOR_PROMPTS = [
+  '¿Cómo superar los nervios en los primeros 30 segundos?',
+  '¿Cómo abrir un discurso con fuerza sin leer papel?',
+  '¿Cómo responder preguntas difíciles con el recurso A.V.R.?',
+  '¿Cómo usar las pausas y la voz para sonar seguro?',
 ];
 
-const TONE_OPTIONS = [
-  'Inspirador y Seguro',
-  'Corporativo y Ejecutivo',
-  'Académico y Riguroso',
-  'Persuasivo y Comercial',
-  'Emotivo y Ceremonial',
+const INSTANT_LESSON_TOPICS = [
+  'Superar el miedo escénico en los primeros 30 segundos',
+  'Cómo estructurar una historia persuasiva en el Paso 7',
+  'Manejo de objeciones difíciles con la técnica A.V.R.',
 ];
 
-const DURATION_OPTIONS = [
-  '2 minutos (Discurso Relámpago)',
-  '5 minutos (Estándar AISO)',
-  '10+ minutos (Conferencia)',
-];
+interface OratoriaAICoachProps {
+  studentDisplayName?: string;
+}
 
-const QUICK_ACTION_BUTTONS = [
-  {
-    id: 'profundizar',
-    label: '🔍 Profundizar paso a paso',
-    promptPrefix:
-      'Profundiza paso a paso en la explicación anterior aplicando el libro AISO v07 a mi tema',
-  },
-  {
-    id: 'ejemplo',
-    label: '🎤 Ejemplo real palabra por palabra',
-    promptPrefix:
-      'Dame un ejemplo real palabra por palabra entre comillas listo para pronunciar sin leer sobre mi tema',
-  },
-  {
-    id: 'ejercicio',
-    label: '🏋️ Ejercicio 2 min',
-    promptPrefix:
-      'Diseña un ejercicio práctico de 2 minutos («Dos tomas, un ajuste») para entrenar esto ahora mismo',
-  },
-  {
-    id: 'aplicar',
-    label: '🎯 Aplicar a mi tema',
-    promptPrefix:
-      'Aplica directamente esta técnica a mi tema actual y actualiza mi esquema de los 11 pasos abajo',
-  },
-];
+export default function OratoriaAICoach({ studentDisplayName }: OratoriaAICoachProps) {
+  const { user, authReady, signInWithGoogle } = useAuth();
+  const isCloudUser = Boolean(authReady && user && user.emailVerified);
 
-export default function OratoriaAICoach() {
-  const [isLabOpen, setIsLabOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<LabModuleTab>('tutor');
-  const [showProfilePanel, setShowProfilePanel] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
 
-  // Perfil Personalizado de Sesión (se reinicia automáticamente al cerrar sesión del portal)
-  const [profile, setProfile] = useState<StudentLabProfile>({
-    speakerName: 'Estudiante AISO',
-    level: 'Intermedio',
-    scenario: 'Profesional',
-    currentTopic: 'Escuchar antes de responder para construir acuerdos claros',
-  });
+  // Student Profile State
+  const [displayName, setDisplayName] = useState(
+    studentDisplayName || user?.displayName || 'Estudiante AISO'
+  );
+  const [level, setLevel] = useState<OratoriaLevel>('Intermedio');
+  const [scenario, setScenario] = useState<OratoriaScenario>('Profesional');
+  const [completedCount, setCompletedCount] = useState(0);
+  const [cloudProfileReady, setCloudProfileReady] = useState(false);
+  const [cloudNotice, setCloudNotice] = useState<string | null>(null);
+  const [cloudError, setCloudError] = useState<string | null>(null);
 
-  const [activeModeId, setActiveModeId] =
-    useState<SpecialistModeConfig['id']>('mentor360');
-  const [tone, setTone] = useState(TONE_OPTIONS[0]);
-  const [duration, setDuration] = useState(DURATION_OPTIONS[1]);
+  // Tutor Chat Sessions & Messages
+  const [sessions, setSessions] = useState<TutorChatSession[]>([]);
+  const [activeSessionId, setActiveSessionId] = useState<string>(() =>
+    createFirestoreSafeId('ses')
+  );
+  const [messages, setMessages] = useState<TutorChatMessage[]>([]);
   const [inputMessage, setInputMessage] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [isSendingChat, setIsSendingChat] = useState(false);
+  const [chatError, setChatError] = useState<string | null>(null);
 
-  const [speechTitle, setSpeechTitle] = useState(
-    'Discurso AISO v07: Escuchar antes de responder para construir acuerdos claros'
-  );
-  const [topicSummary, setTopicSummary] = useState(
-    'Escenario: Profesional · Nivel: Intermedio · Método AISO en 3 Fases (Concepto → Historia → Técnicas)'
-  );
-  const [steps, setSteps] = useState<DynamicStep[]>(() =>
-    buildInitialSteps('Estudiante AISO')
-  );
-  const [lastUpdatedAt, setLastUpdatedAt] = useState<string | null>(null);
-  const [editingStepId, setEditingStepId] = useState<number | null>(null);
-  const [copiedStepId, setCopiedStepId] = useState<number | null>(null);
-  const [copiedAll, setCopiedAll] = useState(false);
+  // Lessons Library & Active Lesson Viewer
+  const [lessons, setLessons] = useState<OratoriaLessonItem[]>([]);
+  const [activeLessonId, setActiveLessonId] = useState<string | null>(null);
+  const [lessonPanelMode, setLessonPanelMode] = useState<LessonPanelMode>('active');
+  const [lessonFilter, setLessonFilter] = useState<LessonFilter>('all');
+  const [lessonStage, setLessonStage] = useState<LessonStage>('theory');
+  const [isGeneratingLesson, setIsGeneratingLesson] = useState(false);
+  const [lessonError, setLessonError] = useState<string | null>(null);
+  const [copiedScript, setCopiedScript] = useState(false);
 
-  const activeModeConfig =
-    SPECIALIST_MODES.find((m) => m.id === activeModeId) || SPECIALIST_MODES[0];
+  // Guided Practice Timer State
+  const [timerSecondsLeft, setTimerSecondsLeft] = useState<number>(120);
+  const [timerRunning, setTimerRunning] = useState(false);
 
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: 'welcome-v07',
-      role: 'assistant',
-      text: SPECIALIST_MODES[0].welcomeMessage,
-      timestamp: 'Ahora',
-      modeBadge: SPECIALIST_MODES[0].badge,
-      suggestedQuestions: SPECIALIST_MODES[0].starterPrompts,
-    },
-  ]);
+  // Interactive Quiz State
+  const [quizAnswers, setQuizAnswers] = useState<Record<number, number>>({});
+  const [quizSubmitted, setQuizSubmitted] = useState(false);
+  const [isSavingLessonState, setIsSavingLessonState] = useState(false);
 
   const chatContainerRef = useRef<HTMLDivElement>(null);
-  const stepsSectionRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (chatContainerRef.current) {
-      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
-    }
-  }, [messages, isLoading]);
+  const activeLesson =
+    lessons.find((l) => l.id === activeLessonId) || null;
 
-  // Sincronizar automáticamente el nombre del perfil en el Paso 5
-  const handleUpdateSpeakerName = (newName: string) => {
-    setProfile((prev) => ({ ...prev, speakerName: newName }));
-    const clean = newName.trim() || 'Estudiante AISO';
-    setSteps((prev) =>
-      prev.map((s) =>
-        s.id === 5 ? { ...s, content: `"Mi nombre es ${clean}..."` } : s
-      )
-    );
-  };
-
+  // Listen to external lab open / tab switch events from StudentPortal quick links
   useEffect(() => {
     const handleOpenLab = (e: Event) => {
-      setIsLabOpen(true);
       const custom = e as CustomEvent<{ tab?: LabModuleTab }>;
       if (custom.detail?.tab) {
         setActiveTab(custom.detail.tab);
+      } else {
+        setActiveTab('tutor');
       }
     };
     window.addEventListener('aiso-open-oratoria-lab', handleOpenLab);
@@ -343,983 +162,1462 @@ export default function OratoriaAICoach() {
       window.removeEventListener('aiso-open-oratoria-lab', handleOpenLab);
   }, []);
 
-  const handleSelectSpecialistMode = (mode: SpecialistModeConfig) => {
-    setActiveModeId(mode.id);
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: `mode-${mode.id}-${Date.now()}`,
-        role: 'assistant',
-        text: mode.welcomeMessage,
-        timestamp: new Date().toLocaleTimeString('es-VE', {
-          hour: '2-digit',
-          minute: '2-digit',
-        }),
-        modeBadge: mode.badge,
-        suggestedQuestions: mode.starterPrompts,
-      },
-    ]);
-  };
+  // Scroll chat to bottom on new messages
+  useEffect(() => {
+    if (chatContainerRef.current) {
+      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+    }
+  }, [messages, isSendingChat]);
 
-  const handleSendMessage = async (
-    customPrompt?: string,
-    quickActionLabel?: string
-  ) => {
-    const textToSend = (
-      customPrompt !== undefined ? customPrompt : inputMessage
-    ).trim();
-    if (!textToSend || isLoading) return;
+  // Reset practice timer and quiz UI whenever active lesson changes
+  useEffect(() => {
+    if (activeLesson) {
+      setTimerSecondsLeft(activeLesson.practiceSeconds || 120);
+      setTimerRunning(false);
+      setQuizAnswers({});
+      setQuizSubmitted(activeLesson.status === 'completed');
+    }
+  }, [activeLesson?.id]);
 
-    if (customPrompt === undefined) {
-      setInputMessage('');
+  // Countdown tick for guided practice
+  useEffect(() => {
+    if (!timerRunning) return;
+    const id = window.setInterval(() => {
+      setTimerSecondsLeft((prev) => {
+        if (prev <= 1) {
+          setTimerRunning(false);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [timerRunning]);
+
+  // Load Data from Firebase Firestore (for Google users) or localStorage fallback
+  useEffect(() => {
+    let cancelled = false;
+
+    async function bootstrapData() {
+      setCloudError(null);
+
+      if (isCloudUser && user) {
+        try {
+          const profile: StudentCloudProfile = await ensureStudentCloudProfile(user.uid, {
+            displayName: user.displayName || studentDisplayName || 'Estudiante AISO',
+            level: 'Intermedio',
+            scenario: 'Profesional',
+          });
+          if (cancelled) return;
+
+          setDisplayName(profile.displayName);
+          setLevel(profile.level);
+          setScenario(profile.scenario);
+          setCompletedCount(profile.completedLessonsCount);
+          setCloudProfileReady(true);
+
+          const [cloudSessions, cloudLessons] = await Promise.all([
+            loadCloudTutorSessions(user.uid),
+            loadCloudLessons(user.uid),
+          ]);
+          if (cancelled) return;
+
+          setSessions(cloudSessions);
+          setLessons(cloudLessons);
+
+          if (cloudSessions.length > 0) {
+            const firstSession = cloudSessions[0];
+            setActiveSessionId(firstSession.id);
+            const loadedMsgs = await loadCloudSessionMessages(user.uid, firstSession.id);
+            if (!cancelled) {
+              setMessages(loadedMsgs);
+            }
+          } else {
+            setActiveSessionId(createFirestoreSafeId('ses'));
+            setMessages([]);
+          }
+
+          if (cloudLessons.length > 0) {
+            setActiveLessonId(cloudLessons[0].id);
+          }
+        } catch (err: any) {
+          if (cancelled) return;
+          setCloudProfileReady(false);
+          setCloudError(
+            err?.message?.includes('emailVerified')
+              ? 'Verifica tu correo de Google para sincronizar con Firebase.'
+              : 'No se pudo cargar tu historial desde Firebase. Puedes continuar trabajando localmente.'
+          );
+          const localSessions = readLocalSessions();
+          const localLessons = readLocalLessons();
+          setSessions(localSessions);
+          setLessons(localLessons);
+          if (localSessions.length > 0) {
+            setActiveSessionId(localSessions[0].id);
+            setMessages(readLocalSessionMessages(localSessions[0].id));
+          }
+          if (localLessons.length > 0) {
+            setActiveLessonId(localLessons[0].id);
+          }
+        }
+      } else {
+        setCloudProfileReady(false);
+        const localSessions = readLocalSessions();
+        const localLessons = readLocalLessons();
+        setSessions(localSessions);
+        setLessons(localLessons);
+        if (localSessions.length > 0) {
+          setActiveSessionId(localSessions[0].id);
+          setMessages(readLocalSessionMessages(localSessions[0].id));
+        }
+        if (localLessons.length > 0) {
+          setActiveLessonId(localLessons[0].id);
+        }
+      }
     }
 
-    const userMsg: ChatMessage = {
-      id: `user-${Date.now()}`,
+    void bootstrapData();
+    return () => {
+      cancelled = true;
+    };
+  }, [isCloudUser, user?.uid, studentDisplayName]);
+
+  const handleSaveProfileSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setShowSettings(false);
+    if (isCloudUser && user && cloudProfileReady) {
+      try {
+        await updateStudentCloudProfile(user.uid, {
+          displayName,
+          level,
+          scenario,
+        });
+        setCloudNotice('Preferencias guardadas en Firebase.');
+        setTimeout(() => setCloudNotice(null), 2500);
+      } catch {
+        setCloudError('No se pudieron actualizar tus preferencias en Firebase.');
+      }
+    }
+  };
+
+  const handleStartNewSession = () => {
+    const freshId = createFirestoreSafeId('ses');
+    setActiveSessionId(freshId);
+    setMessages([]);
+    setChatError(null);
+  };
+
+  const handleSelectSession = async (session: TutorChatSession) => {
+    setActiveSessionId(session.id);
+    setLevel(session.level);
+    setScenario(session.scenario);
+    setChatError(null);
+    if (isCloudUser && user) {
+      try {
+        const msgs = await loadCloudSessionMessages(user.uid, session.id);
+        setMessages(msgs);
+      } catch {
+        setMessages(readLocalSessionMessages(session.id));
+      }
+    } else {
+      setMessages(readLocalSessionMessages(session.id));
+    }
+  };
+
+  const handleDeleteSession = async (sessionId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const remaining = sessions.filter((s) => s.id !== sessionId);
+    setSessions(remaining);
+    if (!isCloudUser) {
+      writeLocalSessions(remaining);
+    } else if (user) {
+      try {
+        await deleteCloudTutorSession(user.uid, sessionId);
+      } catch {
+        // continue gracefully
+      }
+    }
+
+    if (activeSessionId === sessionId) {
+      if (remaining.length > 0) {
+        void handleSelectSession(remaining[0]);
+      } else {
+        handleStartNewSession();
+      }
+    }
+  };
+
+  const handleSendTutorQuestion = async (customText?: string) => {
+    const text = (customText !== undefined ? customText : inputMessage).trim();
+    if (!text || isSendingChat) return;
+
+    if (customText === undefined) {
+      setInputMessage('');
+    }
+    setChatError(null);
+
+    const userMsg: TutorChatMessage = {
+      id: createFirestoreSafeId('msg'),
       role: 'user',
-      text: textToSend,
-      timestamp: new Date().toLocaleTimeString('es-VE', {
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
+      text,
+      suggestedTopic: '',
+      suggestedQuestions: [],
+      createdAtMs: Date.now(),
     };
 
-    setMessages((prev) => [...prev, userMsg]);
-    setIsLoading(true);
+    const updatedMessages = [...messages, userMsg];
+    setMessages(updatedMessages);
+    setIsSendingChat(true);
 
     try {
-      const response = await fetch('/api/oratoria-ai/chat', {
+      const res = await fetch('/api/oratoria-ai/tutor', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          message: textToSend,
-          mode: activeModeId,
-          quickAction: quickActionLabel || '',
-          speakerName: profile.speakerName,
-          level: profile.level,
-          scenario: profile.scenario,
-          currentTopic: profile.currentTopic,
-          tone,
-          duration,
-          history: [...messages, userMsg].map((m) => ({
+          message: text,
+          speakerName: displayName,
+          level,
+          scenario,
+          history: updatedMessages.slice(-8).map((m) => ({
             role: m.role,
             text: m.text,
           })),
-          currentSteps: steps,
         }),
       });
 
-      const data = await response.json();
-      const baseSteps = buildInitialSteps(profile.speakerName);
-
-      if (Array.isArray(data.steps) && data.steps.length === 11) {
-        const normalizedSteps: DynamicStep[] = data.steps.map(
-          (step: any, index: number) => ({
-            id: index + 1,
-            title: baseSteps[index].title,
-            content: String(step.content || baseSteps[index].content),
-            coachingTip: String(
-              step.coachingTip || baseSteps[index].coachingTip
-            ),
-          })
-        );
-        setSteps(normalizedSteps);
-        setLastUpdatedAt(
-          new Date().toLocaleTimeString('es-VE', {
-            hour: '2-digit',
-            minute: '2-digit',
-          })
-        );
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || 'Error al consultar al Tutor AISO.');
       }
 
-      if (data.speechTitle) {
-        setSpeechTitle(String(data.speechTitle));
-      }
-      if (data.topicSummary) {
-        setTopicSummary(String(data.topicSummary));
-      }
-
-      const aiMsg: ChatMessage = {
-        id: `ai-${Date.now()}`,
+      const assistantMsg: TutorChatMessage = {
+        id: createFirestoreSafeId('msg'),
         role: 'assistant',
-        text:
-          data.reply ||
-          '• Esquema de los 11 pasos actualizado abajo con el Método AISO v07 (`Concepto → Historia → Técnicas`).\n• Tu nombre ya está integrado en el Paso 5.',
-        timestamp: new Date().toLocaleTimeString('es-VE', {
-          hour: '2-digit',
-          minute: '2-digit',
-        }),
-        modeBadge: activeModeConfig.badge,
-        updatedSteps: true,
-        suggestedQuestions:
-          Array.isArray(data.suggestedQuestions) &&
-          data.suggestedQuestions.length > 0
-            ? data.suggestedQuestions.slice(0, 3)
-            : activeModeConfig.starterPrompts,
+        text: String(data.reply || ''),
+        suggestedTopic: String(data.suggestedTopic || text).slice(0, 160),
+        suggestedQuestions: Array.isArray(data.suggestedQuestions)
+          ? data.suggestedQuestions.slice(0, 3)
+          : [],
+        createdAtMs: Date.now() + 1,
       };
 
-      setMessages((prev) => [...prev, aiMsg]);
-    } catch {
-      const fallbackMsg: ChatMessage = {
-        id: `ai-err-${Date.now()}`,
-        role: 'assistant',
-        text: '• He actualizado los 11 pasos con base en tu tema aplicando el Método AISO v07.\n• Revisa o edita cada paso en el esquema inferior.',
-        timestamp: new Date().toLocaleTimeString('es-VE', {
-          hour: '2-digit',
-          minute: '2-digit',
-        }),
-        modeBadge: activeModeConfig.badge,
-        updatedSteps: true,
-        suggestedQuestions: activeModeConfig.starterPrompts,
+      const finalMessages = [...updatedMessages, assistantMsg];
+      setMessages(finalMessages);
+
+      const existingSession = sessions.find((s) => s.id === activeSessionId);
+      const isNewSession = !existingSession;
+      const sessionTitle =
+        existingSession?.title ||
+        (assistantMsg.suggestedTopic || text).slice(0, 90);
+
+      const updatedSessionObj: TutorChatSession = {
+        id: activeSessionId,
+        title: sessionTitle,
+        topic: assistantMsg.suggestedTopic || text.slice(0, 120),
+        level,
+        scenario,
+        messageCount: finalMessages.length,
+        lastPreview: assistantMsg.text.slice(0, 160),
+        updatedAtMs: Date.now(),
       };
-      setMessages((prev) => [...prev, fallbackMsg]);
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
-  const handleStepContentChange = (id: number, newContent: string) => {
-    setSteps((prev) =>
-      prev.map((step) =>
-        step.id === id ? { ...step, content: newContent } : step
-      )
-    );
-  };
+      const nextSessions = [
+        updatedSessionObj,
+        ...sessions.filter((s) => s.id !== activeSessionId),
+      ].slice(0, 20);
+      setSessions(nextSessions);
 
-  const handleCopySingleStep = (step: DynamicStep) => {
-    const text = `Paso ${step.id}. ${step.title}\n${step.content}\n(Consejo AISO v07: ${step.coachingTip})`;
-    navigator.clipboard.writeText(text);
-    setCopiedStepId(step.id);
-    setTimeout(() => setCopiedStepId(null), 2000);
-  };
-
-  const buildFullScriptText = () => {
-    const header = [
-      `================================================================`,
-      `ACADEMIA AISO — ESQUEMA DE LOS 11 PASOS (EDICIÓN VERIFICADA v07)`,
-      `Autor del Método: Carlos Enrique Lopez Adames`,
-      `================================================================`,
-      `Título del Discurso: ${speechTitle}`,
-      `Orador(a) (Paso 5): ${profile.speakerName}`,
-      `Nivel: ${profile.level} | Escenario: ${profile.scenario}`,
-      `${topicSummary}`,
-      `Regla AISO: Hablar desde el corazón sin leer ni memorizar mecánicamente.`,
-      `================================================================\n`,
-    ].join('\n');
-
-    const body = steps
-      .map(
-        (s) =>
-          `PASO ${s.id}: ${s.title.toUpperCase()}\n${s.content}\n   -> Consejo Escénico AISO v07: ${s.coachingTip}\n`
-      )
-      .join(
-        '\n----------------------------------------------------------------\n'
+      if (isCloudUser && user && cloudProfileReady) {
+        await saveCloudTutorTurn({
+          uid: user.uid,
+          sessionId: activeSessionId,
+          isNewSession,
+          sessionTitle,
+          topic: updatedSessionObj.topic,
+          level,
+          scenario,
+          nextMessageCount: finalMessages.length,
+          userMsg,
+          assistantMsg,
+        });
+      } else {
+        writeLocalSessions(nextSessions);
+        writeLocalSessionMessages(activeSessionId, finalMessages);
+      }
+    } catch (err: any) {
+      setChatError(
+        err?.message || 'No pudimos conectar con el Tutor AISO. Intenta nuevamente.'
       );
-
-    return `${header}\n${body}`;
-  };
-
-  const handleCopyAllSteps = () => {
-    navigator.clipboard.writeText(buildFullScriptText());
-    setCopiedAll(true);
-    setTimeout(() => setCopiedAll(false), 2500);
-  };
-
-  const handleDownloadScript = () => {
-    const text = buildFullScriptText();
-    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    const safeName = speechTitle
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/gi, '-')
-      .replace(/^-|-$/g, '');
-    link.href = url;
-    link.download = `guion-11-pasos-aiso-v07-${safeName || 'discurso'}.txt`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
-
-  const handlePrintScript = () => {
-    window.print();
-  };
-
-  const handleResetToInitial = () => {
-    setSteps(buildInitialSteps(profile.speakerName));
-    setSpeechTitle(
-      'Discurso AISO v07: Escuchar antes de responder para construir acuerdos claros'
-    );
-    setTopicSummary(
-      `Escenario: ${profile.scenario} · Nivel: ${profile.level} · Tono: ${tone} · Duración: ${duration}`
-    );
-    setLastUpdatedAt(null);
-    setEditingStepId(null);
-  };
-
-  const scrollToSteps = () => {
-    if (stepsSectionRef.current) {
-      const y =
-        stepsSectionRef.current.getBoundingClientRect().top +
-        window.scrollY -
-        90;
-      window.scrollTo({ top: y, behavior: 'smooth' });
+    } finally {
+      setIsSendingChat(false);
     }
   };
 
-  // VISTA COMPACTA EN LA ENTRADA PRINCIPAL DEL PORTAL DE ESTUDIANTES
-  if (!isLabOpen) {
-    return (
-      <div className="mb-10">
-        <div className="bg-slate-900 text-white rounded-2xl shadow-md border border-slate-800 p-6 md:p-7 relative overflow-hidden">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="max-w-3xl">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-widest text-indigo-400 mb-2">
-                <Wand2 className="w-4 h-4" />
-                <span>
-                  Herramientas y Laboratorio AISO IA · Edición Verificada v07
-                </span>
-              </div>
-              <h3 className="text-xl md:text-2xl font-black text-white font-serif mb-2">
-                Centro Interactivo: Los Secretos del Orador Exitoso (Carlos Enrique Lopez Adames)
-              </h3>
-              <p className="text-slate-300 text-sm leading-relaxed">
-                Entrena con inteligencia artificial y reconocimiento de voz siguiendo la{' '}
-                <strong className="text-white">Regla AISO de hablar sin leer</strong>,{' '}
-                <strong className="text-white">Los 11 Pasos</strong>, el{' '}
-                <strong className="text-white">
-                  Método AISO (Concepto → Historia → Técnicas)
-                </strong>
-                , el recurso <strong className="text-white">A.V.R.</strong> y los{' '}
-                <strong className="text-white">50 Trabalenguas</strong>. Despliega el laboratorio para acceder a sus 5 módulos interactivos:
-              </p>
+  const handleGenerateLesson = useCallback(
+    async (topicToBuild: string) => {
+      const cleanTopic = topicToBuild.trim();
+      if (!cleanTopic || isGeneratingLesson) return;
 
-              {/* Acceso directo a cualquiera de las 5 pestañas desde la tarjeta compacta */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 mt-4 pt-4 border-t border-slate-800/90 text-xs">
-                {[
-                  {
-                    id: 'tutor' as LabModuleTab,
-                    label: '1. Tutor IA (5 Modos) + 11 Pasos',
-                    icon: <MessageSquare className="w-3.5 h-3.5 text-indigo-400 shrink-0" />,
-                  },
-                  {
-                    id: 'analyzer' as LabModuleTab,
-                    label: '2. Analizador por Voz (10 min)',
-                    icon: <Mic className="w-3.5 h-3.5 text-indigo-400 shrink-0" />,
-                  },
-                  {
-                    id: 'dictionary' as LabModuleTab,
-                    label: '3. Diccionario Retórico IA + TTS',
-                    icon: <BookOpen className="w-3.5 h-3.5 text-indigo-400 shrink-0" />,
-                  },
-                  {
-                    id: 'declamation' as LabModuleTab,
-                    label: '4. Declamación, 50 Trabalenguas e Inglés',
-                    icon: <Globe className="w-3.5 h-3.5 text-indigo-400 shrink-0" />,
-                  },
-                  {
-                    id: 'arcade' as LabModuleTab,
-                    label: '5. Arcade de Entrenamiento',
-                    icon: <Gamepad2 className="w-3.5 h-3.5 text-indigo-400 shrink-0" />,
-                  },
-                ].map((mod) => (
-                  <button
-                    key={mod.id}
-                    type="button"
-                    onClick={() => {
-                      setActiveTab(mod.id);
-                      setIsLabOpen(true);
-                    }}
-                    className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-indigo-500/60 text-left text-slate-200 hover:text-white transition-all cursor-pointer"
-                  >
-                    {mod.icon}
-                    <span className="font-semibold leading-snug">{mod.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
+      setIsGeneratingLesson(true);
+      setLessonError(null);
+      setLessonPanelMode('active');
+      setLessonStage('theory');
 
-            <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={() => setIsLabOpen(true)}
-                className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold transition-all cursor-pointer shadow-sm"
-              >
-                <Play className="w-4 h-4 fill-current" />
-                <span>Abrir Herramientas y Laboratorio IA</span>
-              </button>
-              <span className="text-[11px] text-slate-400 text-center lg:text-right">
-                Haz clic para desplegar las 5 pestañas interactivas
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
+      try {
+        const res = await fetch('/api/oratoria-ai/lesson', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            topic: cleanTopic,
+            speakerName: displayName,
+            level,
+            scenario,
+          }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data?.error || 'No se pudo generar la lección.');
+        }
+
+        const quizItems = Array.isArray(data.quiz) ? data.quiz.slice(0, 4) : [];
+        const newLesson: OratoriaLessonItem = {
+          id: createFirestoreSafeId('les'),
+          title: String(data.title || cleanTopic).slice(0, 180),
+          topic: String(data.topic || cleanTopic).slice(0, 220),
+          level,
+          scenario,
+          durationMinutes: Number(data.durationMinutes) || 8,
+          theorySummary: String(data.theorySummary || ''),
+          theoryKeyPoints: Array.isArray(data.theoryKeyPoints)
+            ? data.theoryKeyPoints.slice(0, 5)
+            : [],
+          commonMistake: String(data.commonMistake || ''),
+          exampleTitle: String(data.exampleTitle || 'Ejemplo Aplicado AISO'),
+          exampleScript: String(data.exampleScript || ''),
+          practiceTitle: String(data.practiceTitle || 'Práctica Guiada'),
+          practiceInstructions: String(data.practiceInstructions || ''),
+          practiceSeconds: Math.min(300, Math.max(60, Number(data.practiceSeconds) || 120)),
+          quiz: quizItems,
+          status: 'pending',
+          practiceCompleted: false,
+          quizScore: 0,
+          quizTotal: Math.max(1, quizItems.length),
+          createdAtMs: Date.now(),
+          updatedAtMs: Date.now(),
+        };
+
+        const nextLessons = [newLesson, ...lessons];
+        setLessons(nextLessons);
+        setActiveLessonId(newLesson.id);
+        setQuizAnswers({});
+        setQuizSubmitted(false);
+        setTimerSecondsLeft(newLesson.practiceSeconds);
+        setTimerRunning(false);
+
+        if (isCloudUser && user && cloudProfileReady) {
+          await saveCloudLesson(user.uid, newLesson);
+          setCloudNotice('Lección guardada en tu biblioteca de Firebase.');
+          setTimeout(() => setCloudNotice(null), 2500);
+        } else {
+          writeLocalLessons(nextLessons);
+        }
+      } catch (err: any) {
+        setLessonError(
+          err?.message || 'Error al generar la lección. Intenta con otro tema.'
+        );
+      } finally {
+        setIsGeneratingLesson(false);
+      }
+    },
+    [isGeneratingLesson, displayName, level, scenario, lessons, isCloudUser, user, cloudProfileReady]
+  );
+
+  const handleMarkPracticeComplete = async () => {
+    if (!activeLesson || activeLesson.practiceCompleted || activeLesson.status === 'completed') {
+      return;
+    }
+    setIsSavingLessonState(true);
+    try {
+      const updated = lessons.map((l) =>
+        l.id === activeLesson.id ? { ...l, practiceCompleted: true, updatedAtMs: Date.now() } : l
+      );
+      setLessons(updated);
+
+      if (isCloudUser && user && cloudProfileReady) {
+        await markCloudLessonPracticeDone(user.uid, activeLesson.id);
+      } else {
+        writeLocalLessons(updated);
+      }
+    } finally {
+      setIsSavingLessonState(false);
+    }
+  };
+
+  const handleSubmitQuiz = async () => {
+    if (!activeLesson || activeLesson.status === 'completed') return;
+    const total = activeLesson.quiz.length;
+    if (Object.keys(quizAnswers).length < total) return;
+
+    let score = 0;
+    activeLesson.quiz.forEach((q, idx) => {
+      if (quizAnswers[idx] === q.correctIndex) {
+        score += 1;
+      }
+    });
+
+    setIsSavingLessonState(true);
+    try {
+      const updated = lessons.map((l) =>
+        l.id === activeLesson.id
+          ? {
+              ...l,
+              status: 'completed' as const,
+              quizScore: score,
+              quizTotal: total,
+              practiceCompleted: true,
+              updatedAtMs: Date.now(),
+            }
+          : l
+      );
+      setLessons(updated);
+      setQuizSubmitted(true);
+      setCompletedCount((prev) => prev + 1);
+
+      if (isCloudUser && user && cloudProfileReady) {
+        await completeCloudLessonQuiz({
+          uid: user.uid,
+          lessonId: activeLesson.id,
+          quizScore: score,
+          quizTotal: total,
+          practiceCompleted: true,
+        });
+        setCloudNotice('Progreso del quiz guardado en Firebase.');
+        setTimeout(() => setCloudNotice(null), 2500);
+      } else {
+        writeLocalLessons(updated);
+      }
+    } finally {
+      setIsSavingLessonState(false);
+    }
+  };
+
+  const handleDeleteLesson = async (lessonId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const next = lessons.filter((l) => l.id !== lessonId);
+    setLessons(next);
+    if (activeLessonId === lessonId) {
+      setActiveLessonId(next[0]?.id || null);
+    }
+    if (isCloudUser && user) {
+      try {
+        await deleteCloudLesson(user.uid, lessonId);
+      } catch {
+        // continue gracefully
+      }
+    } else {
+      writeLocalLessons(next);
+    }
+  };
+
+  const handleCopyScript = () => {
+    if (!activeLesson) return;
+    navigator.clipboard.writeText(activeLesson.exampleScript);
+    setCopiedScript(true);
+    setTimeout(() => setCopiedScript(false), 2000);
+  };
+
+  const formatTimer = (sec: number) => {
+    const mins = Math.floor(sec / 60);
+    const rem = sec % 60;
+    return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+  };
+
+  const filteredLessons = lessons.filter((l) => {
+    if (lessonFilter === 'all') return true;
+    return l.status === lessonFilter;
+  });
+
+  const pendingLessonsCount = lessons.filter((l) => l.status === 'pending').length;
+  const completedLessonsListCount = lessons.filter((l) => l.status === 'completed').length;
 
   return (
     <div className="mb-14 space-y-6">
-      {/* BARRA SUPERIOR DEL CENTRO DE ENTRENAMIENTO: PERFIL + 5 PESTAÑAS + MINIMIZAR */}
-      <div className="bg-slate-900 text-white rounded-2xl shadow-lg border border-slate-800 overflow-hidden">
-        <div className="p-6 md:p-7 border-b border-slate-800">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-indigo-400 mb-1">
-                Herramientas y Laboratorio AISO IA · Edición Verificada v07
-              </p>
-              <h3 className="text-2xl md:text-3xl font-black text-white font-serif">
-                Los Secretos del Orador Exitoso — Centro de Entrenamiento
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-300 mt-1">
-                Orador(a) en Paso 5:{' '}
-                <strong className="text-white">{profile.speakerName}</strong> · Nivel:{' '}
-                <strong className="text-indigo-300">{profile.level}</strong> · Escenario:{' '}
-                <strong className="text-indigo-300">{profile.scenario}</strong> · Tema:{' '}
-                <em className="text-slate-200">"{profile.currentTopic}"</em>
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-center shrink-0">
-              <button
-                type="button"
-                onClick={() => setShowProfilePanel((prev) => !prev)}
-                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
-                  showProfilePanel
-                    ? 'bg-indigo-600 text-white border-indigo-500'
-                    : 'bg-slate-800 hover:bg-slate-700 text-white border-slate-700'
-                }`}
-              >
-                <Settings className="w-4 h-4" />
-                <span>Personalizar mi Perfil</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setIsLabOpen(false)}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition-colors cursor-pointer"
-              >
-                <ChevronUp className="w-4 h-4" />
-                <span>Minimizar Laboratorio</span>
-              </button>
+      {/* Main Studio Header + Tab Navigation */}
+      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div className="p-6 sm:p-7 border-b border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+          <div className="space-y-1.5">
+            <p className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+              Centro de Entrenamiento con IA · Academia AISO
+            </p>
+            <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+              AISO Tutor de Oratoria y Lecciones Prácticas
+            </h3>
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+              <span>Orador(a): <strong className="text-slate-800 dark:text-slate-200">{displayName}</strong></span>
+              <span aria-hidden="true">·</span>
+              <span>Nivel {level}</span>
+              <span aria-hidden="true">·</span>
+              <span>Escenario {scenario}</span>
+              <span aria-hidden="true">·</span>
+              <span className="tabular-nums">
+                {completedCount || completedLessonsListCount} lecciones completadas
+              </span>
             </div>
           </div>
 
-          {/* PANEL DESPLEGABLE: PERSONALIZAR MI PERFIL (Paso 5 automático, Nivel, Escenario y Tema) */}
-          <AnimatePresence>
-            {showProfilePanel && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                className="overflow-hidden"
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            {isCloudUser ? (
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-900/60 whitespace-nowrap">
+                <Cloud className="w-4 h-4" />
+                <span>Sincronizado con Firebase</span>
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void signInWithGoogle()}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
-                <div className="mt-5 pt-5 border-t border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                  <div>
-                    <label className="block text-xs font-bold text-indigo-300 mb-1.5">
-                      Tu Nombre (Se incluye en el Paso 5)
-                    </label>
-                    <input
-                      type="text"
-                      value={profile.speakerName}
-                      onChange={(e) => handleUpdateSpeakerName(e.target.value)}
-                      placeholder="Ej. Carlos Gómez"
-                      className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-400"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-indigo-300 mb-1.5">
-                      Nivel de Oratoria
-                    </label>
-                    <select
-                      value={profile.level}
-                      onChange={(e) =>
-                        setProfile((prev) => ({
-                          ...prev,
-                          level: e.target.value as StudentLabProfile['level'],
-                        }))
-                      }
-                      className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-400 cursor-pointer"
-                    >
-                      {LEVEL_OPTIONS.map((lvl) => (
-                        <option key={lvl} value={lvl}>
-                          {lvl}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-indigo-300 mb-1.5">
-                      Escenario / Público Objetivo
-                    </label>
-                    <select
-                      value={profile.scenario}
-                      onChange={(e) =>
-                        setProfile((prev) => ({
-                          ...prev,
-                          scenario: e.target
-                            .value as StudentLabProfile['scenario'],
-                        }))
-                      }
-                      className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-400 cursor-pointer"
-                    >
-                      {SCENARIO_OPTIONS.map((sc) => (
-                        <option key={sc} value={sc}>
-                          {sc}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-indigo-300 mb-1.5">
-                      Tema Actual de tu Discurso
-                    </label>
-                    <input
-                      type="text"
-                      value={profile.currentTopic}
-                      onChange={(e) =>
-                        setProfile((prev) => ({
-                          ...prev,
-                          currentTopic: e.target.value,
-                        }))
-                      }
-                      placeholder="Ej. Liderazgo empático en proyectos"
-                      className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-400"
-                    />
-                  </div>
-                </div>
-              </motion.div>
+                <CloudOff className="w-4 h-4" />
+                <span>Conectar Google para guardar en la nube</span>
+              </button>
             )}
-          </AnimatePresence>
 
-          {/* BARRA DE LAS 5 PESTAÑAS INTERACTIVAS */}
-          <div
-            role="tablist"
-            aria-label="Módulos de Herramientas y Laboratorio AISO IA"
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 mt-6 pt-5 border-t border-slate-800"
-          >
-            {[
-              {
-                id: 'tutor' as LabModuleTab,
-                title: '1. Tutor AISO IA + 11 Pasos',
-                sub: '5 Modos v07 y Guion Vivo',
-                icon: <MessageSquare className="w-4 h-4 shrink-0" />,
-              },
-              {
-                id: 'analyzer' as LabModuleTab,
-                title: '2. Analizador Editorial',
-                sub: 'Micrófono hasta 10 min',
-                icon: <Mic className="w-4 h-4 shrink-0" />,
-              },
-              {
-                id: 'dictionary' as LabModuleTab,
-                title: '3. Diccionario Retórico IA',
-                sub: 'Voz 1.0x / 0.75x + Gemini',
-                icon: <BookOpen className="w-4 h-4 shrink-0" />,
-              },
-              {
-                id: 'declamation' as LabModuleTab,
-                title: '4. Declamación e Inglés',
-                sub: 'Poemas, 50 Trabalenguas y en-US',
-                icon: <Globe className="w-4 h-4 shrink-0" />,
-              },
-              {
-                id: 'arcade' as LabModuleTab,
-                title: '5. Arcade del Estudiante',
-                sub: '4 Juegos AISO v07',
-                icon: <Gamepad2 className="w-4 h-4 shrink-0" />,
-              },
-            ].map((tab) => {
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-2.5 ${
-                    isActive
-                      ? 'bg-indigo-600 text-white border-indigo-500 shadow-sm'
-                      : 'bg-slate-800/80 text-slate-300 border-slate-700/80 hover:bg-slate-800 hover:text-white'
-                  }`}
-                >
-                  <div className="mt-0.5">{tab.icon}</div>
-                  <div>
-                    <div className="text-xs font-extrabold leading-tight">
-                      {tab.title}
-                    </div>
-                    <div
-                      className={`text-[11px] mt-0.5 ${
-                        isActive ? 'text-indigo-200' : 'text-slate-400'
-                      }`}
-                    >
-                      {tab.sub}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
+            <button
+              type="button"
+              onClick={() => setShowSettings((prev) => !prev)}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                showSettings
+                  ? 'bg-slate-900 dark:bg-indigo-600 text-white border-slate-900 dark:border-indigo-500'
+                  : 'bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+              }`}
+            >
+              <SlidersHorizontal className="w-4 h-4" />
+              <span>Ajustar Nivel</span>
+            </button>
           </div>
+        </div>
+
+        {/* Inline Student Context Settings Drawer */}
+        {showSettings && (
+          <form
+            onSubmit={handleSaveProfileSettings}
+            className="px-6 py-5 bg-slate-50 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-4 gap-4 items-end"
+          >
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                Tu nombre en escena
+              </label>
+              <input
+                type="text"
+                maxLength={100}
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-indigo-600"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                Nivel actual
+              </label>
+              <select
+                value={level}
+                onChange={(e) => setLevel(e.target.value as OratoriaLevel)}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-indigo-600"
+              >
+                {LEVEL_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                Escenario principal
+              </label>
+              <select
+                value={scenario}
+                onChange={(e) => setScenario(e.target.value as OratoriaScenario)}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-indigo-600"
+              >
+                {SCENARIO_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              type="submit"
+              className="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-indigo-600 hover:opacity-90 text-white text-sm font-bold cursor-pointer whitespace-nowrap"
+            >
+              Guardar Preferencias
+            </button>
+          </form>
+        )}
+
+        {/* Notifications */}
+        {(cloudNotice || cloudError) && (
+          <div className="px-6 py-2.5 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs font-medium">
+            {cloudNotice ? (
+              <span className="text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4" />
+                {cloudNotice}
+              </span>
+            ) : (
+              <span className="text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+                <AlertCircle className="w-4 h-4" />
+                {cloudError}
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* Top Segmented Module Tabs: Tutor & Lecciones FIRST + Secondary Tools */}
+        <div className="px-6 py-3 bg-slate-50/70 dark:bg-slate-950/40 flex items-center gap-2 overflow-x-auto">
+          {[
+            {
+              id: 'tutor' as LabModuleTab,
+              label: 'Tutor y Lecciones',
+              icon: <MessageSquare className="w-4 h-4" />,
+            },
+            {
+              id: 'analyzer' as LabModuleTab,
+              label: 'Analizador por Voz',
+              icon: <Mic className="w-4 h-4" />,
+            },
+            {
+              id: 'dictionary' as LabModuleTab,
+              label: 'Diccionario Retórico',
+              icon: <BookOpen className="w-4 h-4" />,
+            },
+            {
+              id: 'declamation' as LabModuleTab,
+              label: 'Declamación y Trabalenguas',
+              icon: <Globe className="w-4 h-4" />,
+            },
+            {
+              id: 'arcade' as LabModuleTab,
+              label: 'Arcade de Práctica',
+              icon: <Gamepad2 className="w-4 h-4" />,
+            },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                activeTab === tab.id
+                  ? 'bg-slate-900 dark:bg-indigo-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              {tab.icon}
+              <span>{tab.label}</span>
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* MÓDULO 2: ANALIZADOR EDITORIAL DE DISCURSOS POR VOZ (HASTA 10 MINUTOS) */}
-      {activeTab === 'analyzer' && (
-        <SpeechEditorialAnalyzer profile={profile} />
-      )}
-
-      {/* MÓDULO 3: DICCIONARIO RETÓRICO Y DE ORATORIA CON IA + VOZ */}
-      {activeTab === 'dictionary' && <RhetoricalDictionaryAI />}
-
-      {/* MÓDULO 4: PRÁCTICA DE DECLAMACIÓN, 50 TRABALENGUAS Y ORATORIA EN INGLÉS */}
-      {activeTab === 'declamation' && <DeclamationAndEnglishLab />}
-
-      {/* MÓDULO 5: JUEGOS DE ENTRENAMIENTO (ARCADE DEL ESTUDIANTE) */}
-      {activeTab === 'arcade' && <StudentArcadeGames />}
-
-      {/* MÓDULO 1: TUTOR AISO IA PERSONALIZADO (5 MODOS) + ESQUEMA DINÁMICO DE LOS 11 PASOS */}
+      {/* =====================================================================
+          TAB 1 (PRIMARY): AISO TUTOR DE ORATORIA + GENERADOR DE LECCIONES
+         ===================================================================== */}
       {activeTab === 'tutor' && (
-        <div className="space-y-8">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-800 overflow-hidden">
-            {/* Selector Superior de 5 Modos Especialistas v07 */}
-            <div className="bg-slate-900 text-white p-6 border-b border-slate-800">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
-                <div>
-                  <span className="text-xs font-bold uppercase tracking-widest text-indigo-400">
-                    Módulo 1 · Selecciona tu Modo Especialista (Edición Verificada v07)
-                  </span>
-                  <h4 className="text-xl font-black text-white font-serif mt-0.5">
-                    {activeModeConfig.title}
-                  </h4>
-                  <p className="text-xs text-slate-300 mt-0.5">
-                    {activeModeConfig.subtitle}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <select
-                    value={tone}
-                    onChange={(e) => setTone(e.target.value)}
-                    aria-label="Tono del discurso"
-                    className="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-400 cursor-pointer"
-                  >
-                    {TONE_OPTIONS.map((t) => (
-                      <option key={t} value={t}>
-                        Tono: {t}
-                      </option>
-                    ))}
-                  </select>
-
-                  <select
-                    value={duration}
-                    onChange={(e) => setDuration(e.target.value)}
-                    aria-label="Duración estimada"
-                    className="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-400 cursor-pointer"
-                  >
-                    {DURATION_OPTIONS.map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                      </option>
-                    ))}
-                  </select>
-
-                  <button
-                    type="button"
-                    onClick={scrollToSteps}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors cursor-pointer"
-                  >
-                    <span>Ver 11 Pasos</span>
-                    <ArrowDown className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* LEFT ZONE (5 cols): Conversational AISO Tutor */}
+          <div className="lg:col-span-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col overflow-hidden">
+            {/* Tutor Session Header */}
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+              <div>
+                <h4 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                  Chat con AISO Tutor
+                </h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Pregunta cualquier tema de oratoria o pide crear una lección
+                </p>
               </div>
-
-              {/* Botones de los 5 Modos Especialistas */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
-                {SPECIALIST_MODES.map((m) => {
-                  const selected = m.id === activeModeId;
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => handleSelectSpecialistMode(m)}
-                      className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                        selected
-                          ? 'bg-indigo-600 text-white border-indigo-400 shadow-xs'
-                          : 'bg-slate-800/90 text-slate-300 border-slate-700 hover:bg-slate-800 hover:text-white'
-                      }`}
-                    >
-                      <div className="text-xs font-extrabold">{m.badge}</div>
-                      <div
-                        className={`text-[11px] mt-0.5 line-clamp-1 ${
-                          selected ? 'text-indigo-100' : 'text-slate-400'
-                        }`}
-                      >
-                        {m.title.replace(/^.*?\(/, '(')}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+              <button
+                type="button"
+                onClick={handleStartNewSession}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Nueva consulta</span>
+              </button>
             </div>
 
-            {/* Ventana de Mensajes del Tutor AISO IA */}
-            <div
-              ref={chatContainerRef}
-              className="p-6 h-[430px] overflow-y-auto space-y-5 bg-white dark:bg-slate-900"
-            >
-              {messages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={`flex ${
-                    msg.role === 'user' ? 'justify-end' : 'justify-start'
-                  }`}
-                >
+            {/* Saved Sessions Strip (if any) */}
+            {sessions.length > 0 && (
+              <div className="px-5 py-2.5 bg-slate-50/70 dark:bg-slate-950/50 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2 overflow-x-auto">
+                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide shrink-0">
+                  Historial:
+                </span>
+                {sessions.slice(0, 6).map((ses) => (
                   <div
-                    className={`max-w-3xl rounded-2xl px-5 py-4 ${
-                      msg.role === 'user'
+                    key={ses.id}
+                    onClick={() => void handleSelectSession(ses)}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer shrink-0 max-w-[170px] transition-colors ${
+                      activeSessionId === ses.id
                         ? 'bg-indigo-600 text-white'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700'
+                        : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-indigo-400'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-4 mb-1.5 text-xs opacity-85">
-                      <span className="font-bold flex items-center gap-1.5">
-                        {msg.role === 'user' ? (
-                          <>
-                            <User className="w-3.5 h-3.5" />{' '}
-                            {profile.speakerName} ({profile.scenario})
-                          </>
-                        ) : (
-                          <>
-                            <Mic2 className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />{' '}
-                            Tutor AISO IA v07 · {msg.modeBadge || activeModeConfig.badge}
-                          </>
-                        )}
-                      </span>
-                      <span>{msg.timestamp}</span>
+                    <span className="truncate">{ses.title}</span>
+                    <button
+                      type="button"
+                      onClick={(e) => void handleDeleteSession(ses.id, e)}
+                      aria-label="Eliminar sesión"
+                      className="opacity-70 hover:opacity-100 shrink-0 cursor-pointer"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Chat Messages Scroll Container */}
+            <div
+              ref={chatContainerRef}
+              className="p-5 space-y-4 h-[430px] overflow-y-auto bg-slate-50/40 dark:bg-slate-950/30"
+            >
+              {messages.length === 0 ? (
+                <div className="space-y-4 py-4">
+                  <div className="space-y-1.5">
+                    <p className="text-sm font-bold text-slate-900 dark:text-white">
+                      Hola, {displayName}. ¿Qué tema de oratoria quieres dominar hoy?
+                    </p>
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                      Escríbeme tu duda sobre voz, nervios, lenguaje corporal, estructura de discursos o manejo de público. También puedes convertir cualquier tema en una lección completa con teoría, ejemplo, práctica y quiz.
+                    </p>
+                  </div>
+
+                  <div className="space-y-2 pt-2">
+                    <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                      Preguntas rápidas para comenzar:
+                    </p>
+                    <div className="space-y-2">
+                      {QUICK_TUTOR_PROMPTS.map((q) => (
+                        <button
+                          key={q}
+                          type="button"
+                          onClick={() => void handleSendTutorQuestion(q)}
+                          className="w-full text-left px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-600 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 transition-colors flex items-center justify-between gap-2 cursor-pointer"
+                        >
+                          <span>{q}</span>
+                          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                messages.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={`flex flex-col ${
+                      msg.role === 'user' ? 'items-end' : 'items-start'
+                    } space-y-2`}
+                  >
+                    <div
+                      className={`max-w-[92%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-line ${
+                        msg.role === 'user'
+                          ? 'bg-indigo-600 text-white'
+                          : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200'
+                      }`}
+                    >
+                      {msg.text}
                     </div>
 
-                    <p className="text-sm leading-relaxed whitespace-pre-line">
-                      {msg.text}
-                    </p>
-
-                    {/* En cada respuesta del Tutor: 4 Botones de Acción Rápida + 3 Preguntas Sugeridas Clicables */}
                     {msg.role === 'assistant' && (
-                      <div className="mt-4 pt-3 border-t border-slate-200/80 dark:border-slate-700 space-y-3">
-                        {/* 4 Botones de Acción Rápida */}
-                        <div>
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1.5">
-                            Acciones Rápidas sobre esta Respuesta:
-                          </span>
+                      <div className="max-w-[92%] space-y-2">
+                        {msg.suggestedTopic && (
+                          <button
+                            type="button"
+                            disabled={isGeneratingLesson}
+                            onClick={() => void handleGenerateLesson(msg.suggestedTopic)}
+                            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs font-bold transition-colors cursor-pointer"
+                          >
+                            <GraduationCap className="w-4 h-4 shrink-0" />
+                            <span>
+                              Generar lección completa: {msg.suggestedTopic}
+                            </span>
+                          </button>
+                        )}
+
+                        {msg.suggestedQuestions.length > 0 && (
                           <div className="flex flex-wrap gap-1.5">
-                            {QUICK_ACTION_BUTTONS.map((btn) => (
+                            {msg.suggestedQuestions.map((sq) => (
                               <button
-                                key={btn.id}
+                                key={sq}
                                 type="button"
-                                disabled={isLoading}
-                                onClick={() =>
-                                  handleSendMessage(
-                                    `${btn.promptPrefix}: "${profile.currentTopic}" (Escenario: ${profile.scenario}).`,
-                                    btn.label
-                                  )
-                                }
-                                className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-600 hover:text-white dark:hover:bg-indigo-600 dark:hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+                                disabled={isSendingChat}
+                                onClick={() => void handleSendTutorQuestion(sq)}
+                                className="text-left px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-medium transition-colors cursor-pointer"
                               >
-                                {btn.label}
+                                {sq}
                               </button>
                             ))}
-                          </div>
-                        </div>
-
-                        {/* 3 Preguntas Sugeridas Clicables */}
-                        {msg.suggestedQuestions &&
-                          msg.suggestedQuestions.length > 0 && (
-                            <div>
-                              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1.5">
-                                Preguntas Sugeridas (Haz clic para consultar):
-                              </span>
-                              <div className="flex flex-col sm:flex-row flex-wrap gap-1.5">
-                                {msg.suggestedQuestions.map((q, qIdx) => (
-                                  <button
-                                    key={qIdx}
-                                    type="button"
-                                    disabled={isLoading}
-                                    onClick={() => handleSendMessage(q)}
-                                    className="text-left px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-200/70 dark:bg-slate-900/90 text-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-slate-700 hover:text-indigo-700 dark:hover:text-indigo-300 border border-slate-300/60 dark:border-slate-700 transition-colors cursor-pointer disabled:opacity-50"
-                                  >
-                                    → {q}
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-
-                        {msg.updatedSteps && (
-                          <div className="pt-2 flex items-center justify-between gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                            <span>
-                              ✓ Esquema de los 11 pasos sincronizado abajo (Paso 5: {profile.speakerName} · Paso 7: Concepto → Historia → Técnicas).
-                            </span>
-                            <button
-                              type="button"
-                              onClick={scrollToSteps}
-                              className="underline hover:text-indigo-900 dark:hover:text-white cursor-pointer shrink-0"
-                            >
-                              Ir a los 11 pasos ↓
-                            </button>
                           </div>
                         )}
                       </div>
                     )}
                   </div>
-                </div>
-              ))}
+                ))
+              )}
 
-              {isLoading && (
-                <div className="flex justify-start">
-                  <div className="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-5 py-4 text-sm text-slate-600 dark:text-slate-300 flex items-center gap-3">
-                    <div className="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin shrink-0" />
-                    <span>
-                      El Tutor AISO IA ({activeModeConfig.badge}) está preparando tu respuesta breve y sincronizando los 11 pasos v07...
-                    </span>
-                  </div>
+              {isSendingChat && (
+                <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 py-2">
+                  <span>AISO Tutor está preparando una respuesta práctica...</span>
+                </div>
+              )}
+
+              {chatError && (
+                <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-medium flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{chatError}</span>
                 </div>
               )}
             </div>
 
-            {/* Formulario de entrada del Chat */}
+            {/* Chat Input & Dual Actions: Preguntar OR Crear Lección */}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                handleSendMessage();
+                void handleSendTutorQuestion();
               }}
-              className="p-4 md:p-5 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row gap-3"
+              className="p-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2.5"
             >
-              <div className="relative flex-1">
-                <MessageSquare className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={inputMessage}
-                  onChange={(e) => setInputMessage(e.target.value)}
-                  disabled={isLoading}
-                  placeholder={`Pregunta a ${activeModeConfig.badge} o pide crear/ajustar tu discurso sobre "${profile.currentTopic}"...`}
-                  className="w-full pl-11 pr-4 py-3.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-indigo-600"
-                />
+              <textarea
+                rows={2}
+                value={inputMessage}
+                onChange={(e) => setInputMessage(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    void handleSendTutorQuestion();
+                  }
+                }}
+                placeholder="Escribe tu pregunta o un tema de oratoria (ej. cómo proyectar la voz sin forzarla)..."
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-indigo-600 resize-none"
+              />
+
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  disabled={!inputMessage.trim() || isGeneratingLesson}
+                  onClick={() => void handleGenerateLesson(inputMessage)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 text-slate-800 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                  <span>Crear lección del tema</span>
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={!inputMessage.trim() || isSendingChat}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Preguntar</span>
+                </button>
               </div>
-              <button
-                type="submit"
-                disabled={isLoading || !inputMessage.trim()}
-                className="px-6 py-3.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold text-sm rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer shrink-0 shadow-sm"
-              >
-                <Send className="w-4 h-4" />
-                <span>Enviar y Sincronizar 11 Pasos</span>
-              </button>
             </form>
           </div>
 
-          {/* BLOQUE INFERIOR SINCRONIZADO: ESQUEMA DINÁMICO Y EDITABLE DE LOS 11 PASOS (EDICIÓN v07) */}
-          <div
-            ref={stepsSectionRef}
-            className="bg-white dark:bg-slate-900 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-800 overflow-hidden print:shadow-none print:border-none"
-          >
-            <div className="p-6 md:p-8 bg-slate-900 text-white border-b border-slate-800 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-              <div>
-                <div className="flex flex-wrap items-center gap-2 text-xs text-indigo-300 font-bold uppercase tracking-wider mb-2">
-                  <span>
-                    Esquema Dinámico Sincronizado · Los 11 Pasos + Método AISO v07
-                  </span>
-                  {lastUpdatedAt && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span className="text-emerald-300">
-                        Actualizado por el Tutor IA a las {lastUpdatedAt}
-                      </span>
-                    </>
-                  )}
+          {/* RIGHT ZONE (7 cols): Full Lesson Stage (Theory, Example, Practice, Quiz) & Library */}
+          <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            {/* Lesson Panel Top Bar */}
+            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setLessonPanelMode('active')}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                    lessonPanelMode === 'active'
+                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  Lección Activa
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLessonPanelMode('library')}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
+                    lessonPanelMode === 'library'
+                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  Mis Lecciones ({lessons.length})
+                </button>
+              </div>
+
+              {activeLesson && lessonPanelMode === 'active' && (
+                <div className="text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                  <span>{activeLesson.level}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{activeLesson.scenario}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="tabular-nums">{activeLesson.durationMinutes} min</span>
                 </div>
-                <h4 className="text-2xl md:text-3xl font-black text-white font-serif">
-                  {speechTitle}
-                </h4>
-                <p className="text-sm text-slate-300 mt-1">{topicSummary}</p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2.5 shrink-0 print:hidden">
-                <button
-                  type="button"
-                  onClick={handleCopyAllSteps}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700 transition-colors cursor-pointer"
-                >
-                  {copiedAll ? (
-                    <>
-                      <Check className="w-4 h-4 text-emerald-400" /> Guion Copiado
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-4 h-4" /> Copiar Guion Completo
-                    </>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleDownloadScript}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors cursor-pointer shadow-sm"
-                >
-                  <Download className="w-4 h-4" /> Descargar Guion (.TXT)
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handlePrintScript}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700 transition-colors cursor-pointer"
-                >
-                  <Printer className="w-4 h-4" /> Imprimir
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleResetToInitial}
-                  title="Restaurar ejemplo original v07"
-                  className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-800/60 hover:bg-slate-800 text-slate-300 hover:text-white text-xs font-semibold border border-slate-700/80 transition-colors cursor-pointer"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" /> Restaurar
-                </button>
-              </div>
+              )}
             </div>
 
-            <div className="p-6 md:p-8 bg-slate-50 dark:bg-slate-950/50">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <AnimatePresence mode="popLayout">
-                  {steps.map((step) => {
-                    const meta = STEP_META[step.id] || STEP_META[1];
-                    const isEditing = editingStepId === step.id;
-                    const isCopied = copiedStepId === step.id;
-                    const isFullWidth = step.id === 7;
+            {lessonError && (
+              <div className="m-6 p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-sm flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{lessonError}</span>
+              </div>
+            )}
 
-                    return (
-                      <motion.div
-                        key={step.id}
-                        layout
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.2 }}
-                        className={`bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 shadow-2xs flex flex-col justify-between ${
-                          isFullWidth ? 'md:col-span-2' : ''
+            {/* MODE A: SAVED LESSONS LIBRARY */}
+            {lessonPanelMode === 'library' ? (
+              <div className="p-6 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+                    {[
+                      { id: 'all' as LessonFilter, label: `Todas (${lessons.length})` },
+                      {
+                        id: 'pending' as LessonFilter,
+                        label: `En progreso (${pendingLessonsCount})`,
+                      },
+                      {
+                        id: 'completed' as LessonFilter,
+                        label: `Completadas (${completedLessonsListCount})`,
+                      },
+                    ].map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setLessonFilter(f.id)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap tabular-nums ${
+                          lessonFilter === f.id
+                            ? 'bg-slate-900 dark:bg-indigo-600 text-white'
+                            : 'text-slate-600 dark:text-slate-300'
                         }`}
                       >
-                        <div>
-                          <div className="flex items-start justify-between gap-3 mb-3">
-                            <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/60 flex items-center justify-center font-black text-sm shrink-0 tabular-nums">
-                                {step.id}
-                              </div>
-                              <div>
-                                <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                                  Paso {step.id} de 11 · {meta.phase}
-                                </div>
-                                <h5 className="text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-                                  {step.title}
-                                </h5>
-                              </div>
-                            </div>
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
-                            <div className="flex items-center gap-1.5 print:hidden">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setEditingStepId(isEditing ? null : step.id)
-                                }
-                                className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
-                                  isEditing
-                                    ? 'bg-indigo-600 text-white'
-                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                                }`}
-                              >
-                                <Edit3 className="w-3.5 h-3.5" />
-                                <span>{isEditing ? 'Listo' : 'Editar'}</span>
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => handleCopySingleStep(step)}
-                                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1 transition-colors cursor-pointer"
-                                title="Copiar este paso"
-                              >
-                                {isCopied ? (
-                                  <>
-                                    <Check className="w-3.5 h-3.5 text-emerald-600" />
-                                    <span className="text-emerald-600">
-                                      Copiado
-                                    </span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Copy className="w-3.5 h-3.5" />
-                                    <span>Copiar</span>
-                                  </>
-                                )}
-                              </button>
-                            </div>
-                          </div>
-
-                          {isEditing ? (
-                            <div className="mt-2">
-                              <textarea
-                                rows={isFullWidth ? 7 : 3}
-                                value={step.content}
-                                onChange={(e) =>
-                                  handleStepContentChange(
-                                    step.id,
-                                    e.target.value
-                                  )
-                                }
-                                className="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-indigo-300 dark:border-indigo-600 p-3.5 text-sm text-slate-900 dark:text-white focus:outline-none leading-relaxed"
-                              />
-                            </div>
-                          ) : (
-                            <div
-                              onClick={() => setEditingStepId(step.id)}
-                              title="Haz clic para editar este paso"
-                              className="mt-2 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-800 text-sm text-slate-800 dark:text-slate-100 leading-relaxed whitespace-pre-line cursor-text hover:border-indigo-300 dark:hover:border-indigo-700 transition-colors"
+                {filteredLessons.length === 0 ? (
+                  <div className="py-12 text-center space-y-3">
+                    <GraduationCap className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto" />
+                    <p className="text-sm font-bold text-slate-700 dark:text-slate-300">
+                      Aún no tienes lecciones en esta categoría.
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Pregúntale al Tutor a la izquierda y pulsa «Generar lección completa» para comenzar.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {filteredLessons.map((lesson) => (
+                      <div
+                        key={lesson.id}
+                        onClick={() => {
+                          setActiveLessonId(lesson.id);
+                          setLessonPanelMode('active');
+                          setLessonStage('theory');
+                        }}
+                        className={`p-4 rounded-xl border transition-colors cursor-pointer flex items-center justify-between gap-4 ${
+                          activeLessonId === lesson.id
+                            ? 'border-indigo-500 bg-indigo-50/40 dark:bg-indigo-950/20'
+                            : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                        }`}
+                      >
+                        <div className="space-y-1 min-w-0">
+                          <h5 className="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
+                            {lesson.title}
+                          </h5>
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                            <span>{lesson.level}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{lesson.scenario}</span>
+                            <span aria-hidden="true">·</span>
+                            <span
+                              className={
+                                lesson.status === 'completed'
+                                  ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
+                                  : 'text-amber-600 dark:text-amber-400 font-semibold'
+                              }
                             >
-                              {step.content}
-                            </div>
-                          )}
+                              {lesson.status === 'completed'
+                                ? `Completada (${lesson.quizScore}/${lesson.quizTotal} en quiz)`
+                                : 'Pendiente de quiz'}
+                            </span>
+                          </div>
                         </div>
 
-                        <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                          <p className="text-slate-500 dark:text-slate-400">
-                            <strong className="text-slate-700 dark:text-slate-300">
-                              Consejo AISO v07:
-                            </strong>{' '}
-                            {step.coachingTip}
-                          </p>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                            Abrir
+                          </span>
                           <button
                             type="button"
-                            disabled={isLoading}
-                            onClick={() =>
-                              handleSendMessage(
-                                `Mejora el Paso ${step.id} (${step.title}) de mi discurso sobre "${profile.currentTopic}" siguiendo las reglas de la Edición Verificada v07.`
-                              )
-                            }
-                            className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold shrink-0 self-start sm:self-auto cursor-pointer disabled:opacity-50 print:hidden"
+                            onClick={(e) => void handleDeleteLesson(lesson.id, e)}
+                            aria-label="Eliminar lección"
+                            className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
                           >
-                            Mejorar paso con Tutor IA →
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
-                      </motion.div>
-                    );
-                  })}
-                </AnimatePresence>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
-            </div>
+            ) : isGeneratingLesson ? (
+              /* MODE B1: LOADING GENERATED LESSON */
+              <div className="p-10 text-center space-y-4">
+                <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto animate-spin">
+                  <Sparkles className="w-6 h-6" />
+                </div>
+                <div className="space-y-1">
+                  <h4 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                    Diseñando tu lección completa...
+                  </h4>
+                  <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                    Preparando la teoría AISO, un ejemplo modelo en escena, tu ejercicio práctico con cronómetro y un quiz interactivo.
+                  </p>
+                </div>
+              </div>
+            ) : !activeLesson ? (
+              /* MODE B2: ZERO-STATE WHEN NO LESSON IS SELECTED */
+              <div className="p-6 sm:p-8 space-y-6">
+                <div className="space-y-2">
+                  <h4 className="font-display text-xl font-extrabold text-slate-900 dark:text-white">
+                    Tu estudio de lecciones prácticas
+                  </h4>
+                  <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
+                    Cada lección generada por AISO Tutor incluye cuatro etapas guiadas: <strong>Teoría clara</strong>, <strong>Ejemplo modelo</strong>, <strong>Práctica con cronómetro</strong> y <strong>Quiz de comprobación</strong> guardado en tu cuenta.
+                  </p>
+                </div>
+
+                <div className="space-y-2.5">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Genera tu primera lección con un clic:
+                  </p>
+                  <div className="grid gap-2.5">
+                    {INSTANT_LESSON_TOPICS.map((topic) => (
+                      <button
+                        key={topic}
+                        type="button"
+                        onClick={() => void handleGenerateLesson(topic)}
+                        className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-indigo-500 bg-slate-50/70 dark:bg-slate-950/40 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer"
+                      >
+                        <div>
+                          <span className="text-sm font-bold text-slate-900 dark:text-white block">
+                            {topic}
+                          </span>
+                          <span className="text-xs text-slate-500 dark:text-slate-400">
+                            Teoría · Ejemplo · Práctica guiada · Quiz interactivo
+                          </span>
+                        </div>
+                        <ArrowRight className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              /* MODE B3: ACTIVE 4-STAGE LESSON VIEWER */
+              <div className="p-6 space-y-6">
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span
+                      className={`text-xs font-bold ${
+                        activeLesson.status === 'completed'
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-indigo-600 dark:text-indigo-400'
+                      }`}
+                    >
+                      {activeLesson.status === 'completed'
+                        ? `Lección completada · Puntaje Quiz: ${activeLesson.quizScore}/${activeLesson.quizTotal}`
+                        : 'Lección en curso'}
+                    </span>
+                  </div>
+
+                  <h4 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
+                    {activeLesson.title}
+                  </h4>
+
+                  {/* 4 Stage Stepper Tabs */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2">
+                    {[
+                      { id: 'theory' as LessonStage, label: '01. Teoría' },
+                      { id: 'example' as LessonStage, label: '02. Ejemplo' },
+                      {
+                        id: 'practice' as LessonStage,
+                        label: activeLesson.practiceCompleted ? '03. Práctica ✓' : '03. Práctica',
+                      },
+                      {
+                        id: 'quiz' as LessonStage,
+                        label:
+                          activeLesson.status === 'completed'
+                            ? `04. Quiz (${activeLesson.quizScore}/${activeLesson.quizTotal})`
+                            : '04. Quiz',
+                      },
+                    ].map((st) => (
+                      <button
+                        key={st.id}
+                        type="button"
+                        onClick={() => setLessonStage(st.id)}
+                        className={`px-3 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap border ${
+                          lessonStage === st.id
+                            ? 'bg-slate-900 dark:bg-indigo-600 text-white border-slate-900 dark:border-indigo-500'
+                            : 'bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                        }`}
+                      >
+                        {st.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* STAGE 1: THEORY */}
+                {lessonStage === 'theory' && (
+                  <div className="space-y-5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <div className="space-y-2.5">
+                      <h5 className="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Fundamento Práctico AISO
+                      </h5>
+                      <p className="text-sm sm:text-base text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line">
+                        {activeLesson.theorySummary}
+                      </p>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      <h5 className="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Puntos Clave para Aplicar
+                      </h5>
+                      <ul className="space-y-2">
+                        {activeLesson.theoryKeyPoints.map((pt, i) => (
+                          <li
+                            key={i}
+                            className="flex items-start gap-3 text-sm text-slate-700 dark:text-slate-300 leading-relaxed"
+                          >
+                            <span className="font-mono text-xs font-bold text-indigo-600 dark:text-indigo-400 pt-0.5 tabular-nums">
+                              0{i + 1}.
+                            </span>
+                            <span>{pt}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="p-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 space-y-1">
+                      <span className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 block">
+                        Error frecuente a evitar
+                      </span>
+                      <p className="text-sm text-amber-900 dark:text-amber-200 leading-relaxed">
+                        {activeLesson.commonMistake}
+                      </p>
+                    </div>
+
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => setLessonStage('example')}
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap"
+                      >
+                        <span>Ver Ejemplo Modelo</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* STAGE 2: EXAMPLE MODEL */}
+                {lessonStage === 'example' && (
+                  <div className="space-y-5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <div className="flex items-center justify-between gap-3">
+                      <h5 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                        {activeLesson.exampleTitle}
+                      </h5>
+                      <button
+                        type="button"
+                        onClick={handleCopyScript}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer whitespace-nowrap"
+                      >
+                        {copiedScript ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-emerald-600" />
+                            <span>Copiado</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3.5 h-3.5" />
+                            <span>Copiar guion</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+
+                    <div className="p-5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
+                      <p className="font-serif text-base text-slate-800 dark:text-slate-100 leading-relaxed whitespace-pre-line">
+                        {activeLesson.exampleScript}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setLessonStage('theory')}
+                        className="text-xs font-bold text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                      >
+                        Volver a Teoría
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLessonStage('practice')}
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap"
+                      >
+                        <span>Ir a Práctica Guiada</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* STAGE 3: GUIDED PRACTICE WITH TIMER */}
+                {lessonStage === 'practice' && (
+                  <div className="space-y-5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <div className="space-y-2">
+                      <h5 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                        {activeLesson.practiceTitle}
+                      </h5>
+                      <p className="text-sm sm:text-base text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line">
+                        {activeLesson.practiceInstructions}
+                      </p>
+                    </div>
+
+                    {/* Interactive Practice Timer Deck */}
+                    <div className="p-5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-11 h-11 rounded-xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                          <Clock className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">
+                            Cronómetro de Ensayo en Voz Alta
+                          </span>
+                          <span className="text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums">
+                            {formatTimer(timerSecondsLeft)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setTimerRunning((prev) => !prev)}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 dark:bg-indigo-600 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+                        >
+                          {timerRunning ? (
+                            <>
+                              <Pause className="w-3.5 h-3.5" />
+                              <span>Pausar</span>
+                            </>
+                          ) : (
+                            <>
+                              <Play className="w-3.5 h-3.5" />
+                              <span>Iniciar</span>
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTimerRunning(false);
+                            setTimerSecondsLeft(activeLesson.practiceSeconds || 120);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer whitespace-nowrap"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          <span>Reiniciar</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <button
+                        type="button"
+                        disabled={activeLesson.practiceCompleted || isSavingLessonState}
+                        onClick={() => void handleMarkPracticeComplete()}
+                        className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                          activeLesson.practiceCompleted
+                            ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                            : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                        }`}
+                      >
+                        <CheckCircle2 className="w-4 h-4" />
+                        <span>
+                          {activeLesson.practiceCompleted
+                            ? 'Práctica marcada como realizada'
+                            : 'Marcar práctica realizada'}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setLessonStage('quiz')}
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap"
+                      >
+                        <span>Pasar al Quiz</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* STAGE 4: INTERACTIVE QUIZ */}
+                {lessonStage === 'quiz' && (
+                  <div className="space-y-5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <div className="flex items-center justify-between gap-2">
+                      <h5 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                        Comprobación Práctica del Tema
+                      </h5>
+                      {(quizSubmitted || activeLesson.status === 'completed') && (
+                        <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                          Resultado: {activeLesson.quizScore}/{activeLesson.quizTotal} aciertos
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="space-y-5">
+                      {activeLesson.quiz.map((q, qIdx) => {
+                        const selectedIdx = quizAnswers[qIdx];
+                        const showFeedback =
+                          quizSubmitted || activeLesson.status === 'completed';
+                        return (
+                          <div
+                            key={qIdx}
+                            className="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 space-y-3"
+                          >
+                            <p className="text-sm font-bold text-slate-900 dark:text-white">
+                              <span className="tabular-nums text-indigo-600 dark:text-indigo-400 mr-1.5">
+                                0{qIdx + 1}.
+                              </span>
+                              {q.question}
+                            </p>
+
+                            <div className="space-y-2">
+                              {q.options.map((opt, oIdx) => {
+                                const isSelected = selectedIdx === oIdx;
+                                const isCorrectOption = oIdx === q.correctIndex;
+                                let optionStyle =
+                                  'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-indigo-400';
+
+                                if (showFeedback) {
+                                  if (isCorrectOption) {
+                                    optionStyle =
+                                      'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 text-emerald-900 dark:text-emerald-200 font-semibold';
+                                  } else if (isSelected && !isCorrectOption) {
+                                    optionStyle =
+                                      'bg-rose-50 dark:bg-rose-950/40 border-rose-400 text-rose-900 dark:text-rose-200';
+                                  }
+                                } else if (isSelected) {
+                                  optionStyle =
+                                    'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-600 text-indigo-900 dark:text-indigo-200 font-semibold';
+                                }
+
+                                return (
+                                  <button
+                                    key={oIdx}
+                                    type="button"
+                                    disabled={showFeedback}
+                                    onClick={() =>
+                                      setQuizAnswers((prev) => ({
+                                        ...prev,
+                                        [qIdx]: oIdx,
+                                      }))
+                                    }
+                                    className={`w-full text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm transition-colors flex items-center justify-between gap-2 cursor-pointer ${optionStyle}`}
+                                  >
+                                    <span>{opt}</span>
+                                    {showFeedback && isCorrectOption && (
+                                      <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
+                                        <CheckCircle2 className="w-4 h-4" />
+                                        Correcta
+                                      </span>
+                                    )}
+                                    {showFeedback && isSelected && !isCorrectOption && (
+                                      <span className="inline-flex items-center gap-1 text-xs font-bold text-rose-700 dark:text-rose-300 shrink-0">
+                                        <AlertCircle className="w-4 h-4" />
+                                        Revisar
+                                      </span>
+                                    )}
+                                  </button>
+                                );
+                              })}
+                            </div>
+
+                            {showFeedback && (
+                              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed pt-1">
+                                <strong>Explicación:</strong> {q.explanation}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {activeLesson.status !== 'completed' && !quizSubmitted && (
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                          Respondidas: {Object.keys(quizAnswers).length} de{' '}
+                          {activeLesson.quiz.length}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={
+                            Object.keys(quizAnswers).length < activeLesson.quiz.length ||
+                            isSavingLessonState
+                          }
+                          onClick={() => void handleSubmitQuiz()}
+                          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap"
+                        >
+                          <CheckCircle2 className="w-4 h-4" />
+                          <span>Comprobar respuestas y completar</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}
+
+      {/* =====================================================================
+          SECONDARY LAB TOOLS IN CLEAN TABS
+         ===================================================================== */}
+      {activeTab === 'analyzer' && (
+        <SpeechEditorialAnalyzer
+          profile={{
+            speakerName: displayName,
+            level,
+            scenario,
+            currentTopic: activeLesson?.topic || 'Oratoria con propósito y liderazgo',
+          }}
+        />
+      )}
+
+      {activeTab === 'dictionary' && <RhetoricalDictionaryAI />}
+
+      {activeTab === 'declamation' && <DeclamationAndEnglishLab />}
+
+      {activeTab === 'arcade' && <StudentArcadeGames />}
     </div>
   );
 }

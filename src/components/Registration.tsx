@@ -16,7 +16,7 @@ interface RegistrationProps {
   onCourseChange?: (id: string) => void;
 }
 
-export default function Registration({ selectedCourseId = 'caracas-ia', onCourseChange }: RegistrationProps) {
+export default function Registration({ selectedCourseId = 'oratoria-2027', onCourseChange }: RegistrationProps) {
   const { user, getToken } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -78,7 +78,7 @@ export default function Registration({ selectedCourseId = 'caracas-ia', onCourse
         taller: resolvedTitle,
         sede: activeCourseObj?.venue || `Sede AISO ${resolvedCity}`,
         duracion: activeCourseObj?.duration || 'Intensivo Presencial',
-        fechaInicio: activeCourseObj?.startDate || 'Próxima Cohorte 2026',
+        fechaInicio: activeCourseObj?.startDate || 'Enero 2027',
         horario: activeCourseObj?.schedule || 'Horario por confirmar',
         modalidadPago: activeCourseObj
           ? `${activeCourseObj.priceStandard} BCV${
@@ -125,13 +125,13 @@ export default function Registration({ selectedCourseId = 'caracas-ia', onCourse
       
       <div className="lg:w-[50%] p-8 sm:p-12 lg:p-16 flex flex-col justify-center border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
         <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 tracking-wide mb-2">
-          Inscripciones Abiertas 2026
+          Preventa de Navidad 2027 · Hasta el 25 de diciembre de 2026
         </p>
         <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-900 dark:text-white mb-5 leading-tight tracking-tight">
           Asegura tu <span className="font-serif italic font-semibold text-indigo-600 dark:text-indigo-400">lugar</span>.
         </h2>
         <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 mb-8 leading-relaxed max-w-xl">
-          Vive la Experiencia AISO. Cupos estrictamente limitados por cohorte para garantizar prácticas intensivas con micrófono en mano, corrección escénica personalizada y simulacros reales.
+          6 clases presenciales por curso en Caracas y Valencia. Inversión en preventa de $100 USD en efectivo o $130 USD en bolívares a tasa BCV, más guía de estudio gratis al inscribirte hoy.
         </p>
 
         {/* Selected Course Quick Summary Card */}
@@ -203,8 +203,8 @@ export default function Registration({ selectedCourseId = 'caracas-ia', onCourse
               01.
             </span>
             <div>
-              <h4 className="text-slate-900 dark:text-white font-bold text-sm">Selecciona tu ciudad y programa</h4>
-              <p className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">Caracas, Valencia, Lechería, Barinas, Barquisimeto o Maracay.</p>
+              <h4 className="text-slate-900 dark:text-white font-bold text-sm">Selecciona tu curso, ciudad y horario 2027</h4>
+              <p className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">Caracas (C.C. Millennium Mall · Sede AISO) y Valencia (Urb. La Viña · Auditorio AISO).</p>
             </div>
           </div>
           <div className="flex items-start gap-4">
@@ -334,14 +334,11 @@ export default function Registration({ selectedCourseId = 'caracas-ia', onCourse
                   required
                   className="w-full bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-slate-900 dark:text-white text-sm focus:outline-none focus:border-indigo-600 dark:focus:border-indigo-400 focus:bg-white dark:focus:bg-slate-800 transition-all"
                 >
-                  <option value="caracas-ia">Caracas · Curso Práctico: Inteligencia Artificial Aplicada (Black Friday) - $125 BCV / $100 ef. (Reserva $5)</option>
-                  <option value="caracas-oratoria">Caracas · Curso de Oratoria (Millennium Mall) - $125 BCV / $100 ef. (+ $5 insc.)</option>
-                  <option value="caracas-atencion">Caracas · Curso de Atención al Cliente (Millennium Mall) - $45 (Mañana o Noche)</option>
-                  <option value="valencia-oratoria">Valencia · Curso de Oratoria (Urb. La Viña) - $85 BCV / $60 ef. (+ $5 insc.)</option>
-                  <option value="valencia-atencion">Valencia · Curso de Atención al Cliente (La Viña) - $45</option>
-                  <option value="sede-lecheria">Lechería · Pre-inscripción Próxima Cohorte Presencial</option>
-                  <option value="sede-barinas">Barinas · Pre-inscripción Próxima Cohorte Presencial</option>
-                  <option value="sede-barquisimeto">Barquisimeto · Pre-inscripción Próxima Cohorte Presencial</option>
+                  <option value="oratoria-2027">Oratoria · Inicia Jueves 7 de enero 2027 (Mar/Jue 9:30 a.m. · 21h) — $100 ef. / $130 BCV</option>
+                  <option value="ventas-2027">Ventas de Alto Impacto · Inicia Sábado 9 de enero 2027 (6 sáb. 9:30 a.m. · 21h) — $100 ef. / $130 BCV</option>
+                  <option value="liderazgo-2027">Liderazgo de Alto Impacto · Inicia Sábado 9 de enero 2027 (6 sáb. 2:00 p.m. · 24h) — $100 ef. / $130 BCV</option>
+                  <option value="community-ia-2027">Community Manager IA Expert · Inicia Domingo 10 de enero 2027 (6 dom. 9:30 a.m. · 21h) — $100 ef. / $130 BCV</option>
+                  <option value="atencion-2027">Atención al Cliente · Inicia Jueves 14 de enero 2027 (6 jue. · Mañana, Tarde o Noche) — $100 ef. / $130 BCV</option>
                   <option value="corporativo">Empresas · Formación Corporativa Integral (In-Company)</option>
                 </select>
               </div>

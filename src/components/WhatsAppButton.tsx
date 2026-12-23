@@ -4,27 +4,39 @@ import { buildAisoWhatsAppUrl, recordWhatsAppClick } from '../lib/leadsStorage';
 
 const VIEW_COURSE_NAMES: Record<string, { title?: string; city?: string }> = {
   'ia-only': {
-    title: 'Curso Práctico: Inteligencia Artificial Aplicada',
-    city: 'Caracas',
+    title: 'Community Manager IA Expert de Alto Impacto 2027',
+    city: 'Caracas y Valencia',
+  },
+  'cm-ia-only': {
+    title: 'Community Manager IA Expert de Alto Impacto 2027',
+    city: 'Caracas y Valencia',
+  },
+  'ventas-only': {
+    title: 'Curso de Ventas de Alto Impacto 2027',
+    city: 'Caracas y Valencia',
+  },
+  'liderazgo-only': {
+    title: 'Curso de Liderazgo de Alto Impacto 2027',
+    city: 'Caracas y Valencia',
   },
   'oratoria-caracas': {
-    title: 'Curso de Oratoria en Caracas',
-    city: 'Caracas',
+    title: 'Curso de Oratoria 2027 (Inicia 7 de enero)',
+    city: 'Caracas y Valencia',
   },
   'oratoria-valencia': {
-    title: 'Curso de Oratoria en Valencia',
+    title: 'Curso de Oratoria 2027 (Auditorio AISO)',
     city: 'Valencia',
   },
   'atencion-only': {
-    title: 'Curso de Atención al Cliente de Alto Impacto',
-    city: 'Caracas / Valencia',
+    title: 'Curso de Atención al Cliente 2027 (Inicia 14 de enero)',
+    city: 'Caracas y Valencia',
   },
   'etiqueta-only': {
     title: 'Clase de Introducción a la Etiqueta y al Protocolo',
     city: 'Barinas',
   },
   'caracas-only': {
-    title: 'Cursos Presenciales en Sede Caracas (C.C. Millennium Mall)',
+    title: 'Cursos Presenciales 2027 en Sede Caracas (C.C. Millennium Mall)',
     city: 'Caracas',
   },
   corporate: {

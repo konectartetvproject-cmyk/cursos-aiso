@@ -1,0 +1,351 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Perfil académico y preferencias de entrenamiento en oratoria de un estudiante autenticado.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Identificador UID de Firebase Auth del estudiante propietario.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Nombre del estudiante utilizado por el tutor en ejemplos y prácticas.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "level": {
+          "type": "string",
+          "description": "Nivel actual de oratoria del estudiante.",
+          "enum": ["Inicial", "Intermedio", "Avanzado"],
+          "maxLength": 20
+        },
+        "scenario": {
+          "type": "string",
+          "description": "Escenario habitual de práctica.",
+          "enum": [
+            "Profesional",
+            "Ventas",
+            "Académico/Tesis",
+            "Conferencia",
+            "Debate",
+            "Zoom/Podcast",
+            "Brindis"
+          ],
+          "maxLength": 40
+        },
+        "completedLessonsCount": {
+          "type": "integer",
+          "description": "Número total de lecciones completadas."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca de tiempo de creación del perfil en el servidor."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca de tiempo de última actualización en el servidor."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "level",
+        "scenario",
+        "completedLessonsCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TutorSession": {
+      "title": "TutorSession",
+      "description": "Sesión de conversación práctica con AISO Tutor de Oratoria.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "UID del estudiante propietario de la sesión.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Título breve de la conversación.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "topic": {
+          "type": "string",
+          "description": "Tema principal tratado en la sesión.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "level": {
+          "type": "string",
+          "description": "Nivel seleccionado durante la sesión.",
+          "enum": ["Inicial", "Intermedio", "Avanzado"],
+          "maxLength": 20
+        },
+        "scenario": {
+          "type": "string",
+          "description": "Escenario seleccionado durante la sesión.",
+          "maxLength": 40
+        },
+        "messageCount": {
+          "type": "integer",
+          "description": "Cantidad de mensajes registrados en la sesión."
+        },
+        "lastPreview": {
+          "type": "string",
+          "description": "Extracto del último mensaje de la sesión.",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca de tiempo de creación de la sesión."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca de tiempo de última actividad."
+        }
+      },
+      "required": [
+        "uid",
+        "title",
+        "topic",
+        "level",
+        "scenario",
+        "messageCount",
+        "lastPreview",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TutorMessage": {
+      "title": "TutorMessage",
+      "description": "Mensaje individual dentro de una sesión con AISO Tutor de Oratoria.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "UID del estudiante propietario del mensaje.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "description": "Identificador de la sesión padre.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "description": "Emisor del mensaje.",
+          "enum": ["user", "assistant"],
+          "maxLength": 16
+        },
+        "text": {
+          "type": "string",
+          "description": "Contenido textual del mensaje.",
+          "minLength": 1,
+          "maxLength": 6000
+        },
+        "suggestedTopic": {
+          "type": "string",
+          "description": "Tema sugerido para convertir este mensaje en una lección completa.",
+          "maxLength": 200
+        },
+        "suggestedQuestions": {
+          "type": "array",
+          "description": "Hasta 3 preguntas de seguimiento sugeridas por el tutor."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca de tiempo de creación del mensaje."
+        }
+      },
+      "required": [
+        "uid",
+        "sessionId",
+        "role",
+        "text",
+        "suggestedTopic",
+        "suggestedQuestions",
+        "createdAt"
+      ]
+    },
+    "OratoriaLesson": {
+      "title": "OratoriaLesson",
+      "description": "Lección completa generada por IA con teoría, ejemplo modelo, práctica guiada y quiz interactivo.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "UID del estudiante propietario de la lección.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Título de la lección de oratoria.",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "topic": {
+          "type": "string",
+          "description": "Tema o pregunta original del estudiante.",
+          "minLength": 1,
+          "maxLength": 220
+        },
+        "level": {
+          "type": "string",
+          "description": "Nivel pedagógico de la lección.",
+          "enum": ["Inicial", "Intermedio", "Avanzado"],
+          "maxLength": 20
+        },
+        "scenario": {
+          "type": "string",
+          "description": "Contexto de aplicación de la lección.",
+          "maxLength": 40
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "description": "Duración estimada de estudio en minutos."
+        },
+        "theorySummary": {
+          "type": "string",
+          "description": "Explicación teórica clara basada en AISO v07.",
+          "minLength": 1,
+          "maxLength": 3000
+        },
+        "theoryKeyPoints": {
+          "type": "array",
+          "description": "Puntos clave accionables de teoría (máximo 6)."
+        },
+        "commonMistake": {
+          "type": "string",
+          "description": "Error frecuente que el estudiante debe evitar.",
+          "minLength": 1,
+          "maxLength": 800
+        },
+        "exampleTitle": {
+          "type": "string",
+          "description": "Título del ejemplo práctico de discurso.",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "exampleScript": {
+          "type": "string",
+          "description": "Guion ilustrativo modelo para estudiar la técnica en acción.",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "practiceTitle": {
+          "type": "string",
+          "description": "Nombre del ejercicio de práctica guiada.",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "practiceInstructions": {
+          "type": "string",
+          "description": "Instrucciones paso a paso para practicar en voz alta.",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "practiceSeconds": {
+          "type": "integer",
+          "description": "Duración recomendada del ejercicio práctico en segundos."
+        },
+        "quiz": {
+          "type": "array",
+          "description": "Preguntas interactivas de opción múltiple con explicación."
+        },
+        "status": {
+          "type": "string",
+          "description": "Estado de avance de la lección.",
+          "enum": ["pending", "completed"],
+          "maxLength": 20
+        },
+        "practiceCompleted": {
+          "type": "boolean",
+          "description": "Indica si el estudiante completó el ejercicio práctico."
+        },
+        "quizScore": {
+          "type": "integer",
+          "description": "Respuestas correctas obtenidas en el quiz."
+        },
+        "quizTotal": {
+          "type": "integer",
+          "description": "Cantidad total de preguntas del quiz."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca de tiempo de creación en el servidor."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca de tiempo de última actualización en el servidor."
+        }
+      },
+      "required": [
+        "uid",
+        "title",
+        "topic",
+        "level",
+        "scenario",
+        "durationMinutes",
+        "theorySummary",
+        "theoryKeyPoints",
+        "commonMistake",
+        "exampleTitle",
+        "exampleScript",
+        "practiceTitle",
+        "practiceInstructions",
+        "practiceSeconds",
+        "quiz",
+        "status",
+        "practiceCompleted",
+        "quizScore",
+        "quizTotal",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/StudentProfile"
+      },
+      "description": "Perfil privado y preferencias de entrenamiento de cada estudiante autenticado."
+    },
+    "/users/{userId}/tutorSessions/{sessionId}": {
+      "schema": {
+        "$ref": "#/entities/TutorSession"
+      },
+      "description": "Historial de conversaciones del estudiante con AISO Tutor de Oratoria."
+    },
+    "/users/{userId}/tutorSessions/{sessionId}/messages/{messageId}": {
+      "schema": {
+        "$ref": "#/entities/TutorMessage"
+      },
+      "description": "Mensajes pertenecientes a una sesión específica del Tutor."
+    },
+    "/users/{userId}/lessons/{lessonId}": {
+      "schema": {
+        "$ref": "#/entities/OratoriaLesson"
+      },
+      "description": "Biblioteca personal de lecciones completas generadas con teoría, ejemplo, práctica y quiz."
+    }
+  }
+}

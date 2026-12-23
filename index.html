@@ -4,8 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="facebook-domain-verification" content="ygp6bnjav2r9o3luvt1q14l13879g0" />
+    <meta name="google-site-verification" content="wLx6BixnYWxWIef1mPNJ2J_UGvgpFTYwVjrOeTai4yA" />
     <title>AISO - Academia de Oratoria</title>
-    <meta name="description" content="Academia International Social Oratory (AISO) - Cursos presenciales de oratoria, expresión escénica y atención al cliente en Caracas, Valencia y Maracay." />
+    <meta name="description" content="Academia International Social Oratory (AISO) - Cursos AISO 2027 en Caracas y Valencia: Oratoria, Ventas de Alto Impacto, Liderazgo de Alto Impacto, Community Manager IA Expert y Atención al Cliente." />
     <meta name="theme-color" content="#0f172a" />
     <link rel="canonical" href="https://www.aiso.website/" />
     <link rel="icon" type="image/png" href="/assets/aistudio/Dise_o_sin_t_tulo__24__e1fc85ad.png" />
@@ -17,7 +18,7 @@
     <meta property="og:url" content="https://www.aiso.website/" />
     <meta property="og:site_name" content="Academia AISO" />
     <meta property="og:title" content="AISO - Academia de Oratoria" />
-    <meta property="og:description" content="Academia International Social Oratory (AISO) - Cursos presenciales de oratoria, inteligencia artificial aplicada y atención al cliente en Caracas, Valencia y toda Venezuela." />
+    <meta property="og:description" content="Cursos AISO 2027 en Caracas (Millennium Mall) y Valencia (Auditorio AISO La Viña): Oratoria, Ventas, Liderazgo, Community Manager IA Expert y Atención al Cliente." />
     <meta property="og:image" content="https://www.aiso.website/assets/aistudio/Dise_o_sin_t_tulo__24__e1fc85ad.png" />
     <meta property="og:image:secure_url" content="https://www.aiso.website/assets/aistudio/Dise_o_sin_t_tulo__24__e1fc85ad.png" />
     <meta property="og:image:type" content="image/png" />
@@ -28,7 +29,7 @@
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="AISO - Academia de Oratoria" />
-    <meta name="twitter:description" content="Academia International Social Oratory (AISO) - Cursos presenciales de oratoria, inteligencia artificial aplicada y atención al cliente en Caracas, Valencia y toda Venezuela." />
+    <meta name="twitter:description" content="Cursos AISO 2027 en Caracas y Valencia: Oratoria, Ventas, Liderazgo, Community Manager IA Expert y Atención al Cliente. Preventa $100 efectivo / $130 BCV." />
     <meta name="twitter:image" content="https://www.aiso.website/assets/aistudio/Dise_o_sin_t_tulo__24__e1fc85ad.png" />
 
     <!-- Google Fonts: Montserrat, Plus Jakarta Sans, Fraunces -->
@@ -151,6 +152,9 @@
           var portal = (params.get('portal') || '').toLowerCase();
 
           if (params.get('ig') || params.get('bio') || hash === '#instagram' || hash === '#bio') section = 'instagram-bio';
+          else if (curso === 'ventas' || curso === 'ventas-de-alto-impacto' || hash === '#curso-ventas') section = 'ventas-only';
+          else if (curso === 'liderazgo' || curso === 'liderazgo-de-alto-impacto' || hash === '#curso-liderazgo') section = 'liderazgo-only';
+          else if (curso === 'community-manager-ia' || curso === 'community-ia' || curso === 'cm-ia' || hash === '#curso-cm-ia') section = 'cm-ia-only';
           else if (curso === 'ia' || hash === '#curso-ia') section = 'ia-only';
           else if (curso === 'oratoria-valencia' || hash === '#oratoria-valencia') section = 'oratoria-valencia';
           else if (curso === 'oratoria-caracas' || curso === 'oratoria' || hash === '#oratoria-caracas' || hash === '#curso-oratoria') section = 'oratoria-caracas';
@@ -168,15 +172,18 @@
           else if (hash === '#contacto') section = 'contact';
 
           var LABELS = {
-            'home': 'Inicio / Portada Principal',
-            'ia-only': 'Curso Individual: Inteligencia Artificial (Caracas)',
-            'oratoria-caracas': 'Curso Individual: Oratoria de Alto Impacto (Caracas)',
-            'oratoria-valencia': 'Curso Individual: Oratoria de Alto Impacto (Valencia)',
-            'atencion-only': 'Curso Individual: Atención al Cliente (Caracas y Valencia)',
+            'home': 'Inicio / Portada Principal (Preventa 2027)',
+            'ventas-only': 'Curso Individual 2027: Ventas de Alto Impacto',
+            'liderazgo-only': 'Curso Individual 2027: Liderazgo de Alto Impacto',
+            'cm-ia-only': 'Curso Individual 2027: Community Manager IA Expert',
+            'ia-only': 'Curso Individual 2027: Community Manager IA Expert',
+            'oratoria-caracas': 'Curso Individual 2027: Oratoria (Caracas y Valencia)',
+            'oratoria-valencia': 'Curso Individual 2027: Oratoria (Valencia)',
+            'atencion-only': 'Curso Individual 2027: Atención al Cliente (Caracas y Valencia)',
             'etiqueta-only': 'Curso Individual: Etiqueta y Protocolo (Barinas)',
             'caracas-only': 'Sede Exclusiva Caracas (C.C. Millennium Mall)',
-            'workshops': 'Catálogo General de Cursos y Sedes',
-            'instagram-bio': 'Enlace de Biografía de Instagram (@oratoria_aiso)',
+            'workshops': 'Catálogo General de Cursos 2027',
+            'instagram-bio': 'Enlace de Biografía de Instagram (@oratoriasocial)',
             'registration': 'Formulario de Inscripción',
             'corporate': 'Formación In-Company / Empresas',
             'about': 'Nosotros / Metodología AISO',
@@ -189,37 +196,61 @@
 
           var COURSE_CATALOG = {
             'oratoria-caracas': {
-              content_ids: ['caracas-oratoria'],
-              content_name: 'Curso de Oratoria en Caracas · C.C. Millennium Mall (Inicia Martes 08 de Diciembre)',
+              content_ids: ['oratoria-2027'],
+              content_name: 'Curso de Oratoria 2027 · Caracas y Valencia (Inicia Jueves 7 de enero)',
               content_category: 'oratoria-caracas',
               content_type: 'product',
               value: 100,
               currency: 'USD',
-              sede: 'C.C. Millennium Mall, Caracas',
-              horario: 'Martes y Jueves de 9:30 a.m. a 1:00 p.m.'
+              sede: 'C.C. Millennium Mall (Caracas) · Urb. La Viña Auditorio AISO (Valencia)',
+              horario: 'Martes y jueves de 9:30 a.m. a 1:00 p.m.'
+            },
+            'ventas-only': {
+              content_ids: ['ventas-2027'],
+              content_name: 'Ventas de Alto Impacto 2027 · Caracas y Valencia (Inicia Sábado 9 de enero)',
+              content_category: 'ventas-only',
+              content_type: 'product',
+              value: 100,
+              currency: 'USD'
+            },
+            'liderazgo-only': {
+              content_ids: ['liderazgo-2027'],
+              content_name: 'Liderazgo de Alto Impacto 2027 · Caracas y Valencia (Inicia Sábado 9 de enero)',
+              content_category: 'liderazgo-only',
+              content_type: 'product',
+              value: 100,
+              currency: 'USD'
+            },
+            'cm-ia-only': {
+              content_ids: ['community-ia-2027'],
+              content_name: 'Community Manager IA Expert 2027 · Caracas y Valencia (Inicia Domingo 10 de enero)',
+              content_category: 'cm-ia-only',
+              content_type: 'product',
+              value: 100,
+              currency: 'USD'
             },
             'ia-only': {
-              content_ids: ['caracas-ia'],
-              content_name: 'Curso Práctico: Inteligencia Artificial Aplicada (Caracas)',
-              content_category: 'ia-only',
+              content_ids: ['community-ia-2027'],
+              content_name: 'Community Manager IA Expert 2027 · Caracas y Valencia',
+              content_category: 'cm-ia-only',
               content_type: 'product',
               value: 100,
               currency: 'USD'
             },
             'oratoria-valencia': {
-              content_ids: ['valencia-oratoria'],
-              content_name: 'Curso de Oratoria en Valencia · Urb. La Viña',
+              content_ids: ['oratoria-2027'],
+              content_name: 'Curso de Oratoria 2027 en Valencia · Urb. La Viña Auditorio AISO',
               content_category: 'oratoria-valencia',
               content_type: 'product',
-              value: 60,
+              value: 100,
               currency: 'USD'
             },
             'atencion-only': {
-              content_ids: ['caracas-atencion', 'valencia-atencion'],
-              content_name: 'Curso de Atención al Cliente de Alto Impacto',
+              content_ids: ['atencion-2027'],
+              content_name: 'Curso de Atención al Cliente 2027 (Inicia Jueves 14 de enero)',
               content_category: 'atencion-only',
               content_type: 'product',
-              value: 45,
+              value: 100,
               currency: 'USD'
             },
             'etiqueta-only': {
@@ -227,7 +258,7 @@
               content_name: 'Clase de Introducción a la Etiqueta y al Protocolo (Barinas)',
               content_category: 'etiqueta-only',
               content_type: 'product',
-              value: 25,
+              value: 30,
               currency: 'USD'
             }
           };

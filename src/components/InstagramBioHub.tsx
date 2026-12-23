@@ -15,6 +15,7 @@ import {
   Check,
   MapPin,
   Sparkles,
+  FileText,
 } from 'lucide-react';
 import { coursesData } from '../data/coursesData';
 import { useAuth } from '../context/AuthContext';
@@ -37,7 +38,7 @@ export default function InstagramBioHub({ onGoToCourses }: InstagramBioHubProps)
   const [enrollName, setEnrollName] = useState(user?.displayName || '');
   const [enrollPhone, setEnrollPhone] = useState('');
   const [enrollEmail, setEnrollEmail] = useState(user?.email || '');
-  const [enrollCourseId, setEnrollCourseId] = useState(coursesData[0]?.id || 'caracas-ia');
+  const [enrollCourseId, setEnrollCourseId] = useState(coursesData[0]?.id || 'oratoria-2027');
   const [enrollSubmitting, setEnrollSubmitting] = useState(false);
   const [enrollSuccess, setEnrollSuccess] = useState(false);
 
@@ -46,7 +47,7 @@ export default function InstagramBioHub({ onGoToCourses }: InstagramBioHubProps)
   const [dbPhone, setDbPhone] = useState('');
   const [dbEmail, setDbEmail] = useState(user?.email || '');
   const [dbCity, setDbCity] = useState('Caracas');
-  const [dbInterest, setDbInterest] = useState('Oratoria de Alto Impacto');
+  const [dbInterest, setDbInterest] = useState('Oratoria (2027)');
   const [dbSubmitting, setDbSubmitting] = useState(false);
   const [dbSuccess, setDbSuccess] = useState(false);
 
@@ -171,20 +172,20 @@ export default function InstagramBioHub({ onGoToCourses }: InstagramBioHubProps)
 
             <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-indigo-600 dark:text-indigo-400 mb-1">
               <Instagram className="w-3.5 h-3.5" />
-              <span>@oratoria_aiso · Academia AISO</span>
+              <span>@oratoriasocial · @oratoria_aiso</span>
             </div>
 
             <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-              Formación Presencial de Alto Impacto
+              Cursos AISO 2027 · Preventa Disponible
             </h1>
 
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
-              Oratoria · Inteligencia Artificial · Atención al Cliente · Etiqueta y Protocolo
+              Oratoria · Ventas · Liderazgo · Community Manager IA Expert · Atención al Cliente
             </p>
 
             <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
               <MapPin className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-              <span>Caracas · Valencia · Lechería · Barinas · Barquisimeto · Maracay</span>
+              <span>Caracas (Millennium Mall · Sede AISO) · Valencia (La Viña · Auditorio AISO)</span>
             </div>
           </div>
 
@@ -297,15 +298,40 @@ export default function InstagramBioHub({ onGoToCourses }: InstagramBioHubProps)
                       </div>
                       <div>
                         <span className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white block leading-snug group-hover:text-amber-700 dark:group-hover:text-amber-400 transition-colors">
-                          Ir al Sitio Web · Sección de Cursos
+                          Ir al Sitio Web · Catálogo Cursos 2027
                         </span>
                         <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
-                          Ver pensum completo, flyers oficiales, sedes y horarios
+                          Temarios de 6 módulos, prácticas, fechas enero 2027 y preventa ($100/$130)
                         </span>
                       </div>
                     </div>
                     <ArrowRight className="w-5 h-5 text-slate-400 group-hover:text-amber-600 group-hover:translate-x-1 transition-all shrink-0" />
                   </motion.button>
+
+                  {/* OPCIÓN 5: FOLLETO OFICIAL 2027 EN PDF */}
+                  <motion.a
+                    whileHover={{ scale: 1.015, y: -1 }}
+                    whileTap={{ scale: 0.985 }}
+                    href="/assets/aistudio/Cursos_AISO_2027_b917ef22.pdf"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full p-4 sm:p-5 rounded-2xl bg-slate-900 hover:bg-slate-800 dark:bg-indigo-950/70 dark:hover:bg-indigo-950 border border-slate-800 dark:border-indigo-800 text-white transition-all flex items-center justify-between gap-3.5 cursor-pointer group text-left"
+                  >
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-11 h-11 rounded-xl bg-white/10 text-cyan-300 flex items-center justify-center shrink-0">
+                        <FileText className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <span className="text-sm sm:text-base font-extrabold text-white block leading-snug">
+                          Ver Folleto Oficial Cursos AISO 2027 (PDF)
+                        </span>
+                        <span className="text-xs text-slate-300 block mt-0.5">
+                          Guía completa de 13 páginas · Caracas y Valencia
+                        </span>
+                      </div>
+                    </div>
+                    <ArrowRight className="w-5 h-5 text-cyan-300 group-hover:translate-x-1 transition-transform shrink-0" />
+                  </motion.a>
                 </motion.div>
               )}
 
@@ -517,11 +543,12 @@ export default function InstagramBioHub({ onGoToCourses }: InstagramBioHubProps)
                             onChange={(e) => setDbInterest(e.target.value)}
                             className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-sky-600"
                           >
-                            <option value="Oratoria de Alto Impacto">Curso de Oratoria</option>
-                            <option value="Inteligencia Artificial Aplicada">Curso de Inteligencia Artificial</option>
-                            <option value="Atención al Cliente">Curso de Atención al Cliente</option>
-                            <option value="Etiqueta y Protocolo">Clase de Etiqueta y Protocolo</option>
-                            <option value="Todos los Programas AISO">Todos los Cursos AISO</option>
+                            <option value="Oratoria (2027)">Oratoria (6 clases · Inicia 7 ene. 2027)</option>
+                            <option value="Ventas de Alto Impacto (2027)">Ventas de Alto Impacto (Inicia 9 ene. 2027)</option>
+                            <option value="Liderazgo de Alto Impacto (2027)">Liderazgo de Alto Impacto (Inicia 9 ene. 2027)</option>
+                            <option value="Community Manager IA Expert (2027)">Community Manager IA Expert (Inicia 10 ene. 2027)</option>
+                            <option value="Atención al Cliente (2027)">Atención al Cliente (Inicia 14 ene. 2027)</option>
+                            <option value="Todos los Programas AISO 2027">Todos los Cursos AISO 2027</option>
                           </select>
                         </div>
                       </div>

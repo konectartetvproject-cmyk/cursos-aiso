@@ -22,12 +22,17 @@ import CaracasCoursesOnly from './components/CaracasCoursesOnly';
 import AICourseOnly from './components/AICourseOnly';
 import OratoriaCourseOnly from './components/OratoriaCourseOnly';
 import AtencionCourseOnly from './components/AtencionCourseOnly';
+import VentasCourseOnly from './components/VentasCourseOnly';
+import LiderazgoCourseOnly from './components/LiderazgoCourseOnly';
 import EtiquetaCourseOnly from './components/EtiquetaCourseOnly';
+import Presale2027Banner from './components/Presale2027Banner';
+import ArmaTuCursoOratoria from './components/ArmaTuCursoOratoria';
 import InstagramBioHub from './components/InstagramBioHub';
 import AdminPanel from './components/AdminPanel';
 import CertificateVerification from './components/CertificateVerification';
 import PrivacyPolicy from './components/PrivacyPolicy';
 import WhatsAppButton from './components/WhatsAppButton';
+import AisoIAChatWidget from './components/AisoIAChatWidget';
 import InstagramGallery from './components/InstagramGallery';
 import {
   recordSectionVisit,
@@ -39,10 +44,15 @@ import {
 
 const HASH_TO_VIEW: Record<string, string> = {
   '#inicio': 'home',
+  '#preventa-2027': 'home',
   '#nosotros': 'about',
   '#talleres': 'workshops',
+  '#arma-tu-curso': 'arma-tu-curso',
   '#caracas': 'caracas-only',
   '#curso-ia': 'ia-only',
+  '#curso-cm-ia': 'cm-ia-only',
+  '#curso-ventas': 'ventas-only',
+  '#curso-liderazgo': 'liderazgo-only',
   '#oratoria-caracas': 'oratoria-caracas',
   '#oratoria-valencia': 'oratoria-valencia',
   '#curso-oratoria': 'oratoria-caracas',
@@ -63,8 +73,12 @@ const VIEW_TO_HASH: Record<string, string> = {
   home: '#inicio',
   about: '#nosotros',
   workshops: '#talleres',
+  'arma-tu-curso': '#arma-tu-curso',
   'caracas-only': '#caracas',
   'ia-only': '#curso-ia',
+  'cm-ia-only': '#curso-cm-ia',
+  'ventas-only': '#curso-ventas',
+  'liderazgo-only': '#curso-liderazgo',
   'oratoria-caracas': '#oratoria-caracas',
   'oratoria-valencia': '#oratoria-valencia',
   'atencion-only': '#curso-atencion',
@@ -92,6 +106,10 @@ function resolveViewFromLocation(): string {
   if (adminParam) return 'admin';
   if (igParam) return 'instagram-bio';
   if (params.get('verify')) return 'verification';
+  if (cursoParam === 'arma-tu-curso' || cursoParam === 'personalizar') return 'arma-tu-curso';
+  if (cursoParam === 'ventas' || cursoParam === 'ventas-de-alto-impacto') return 'ventas-only';
+  if (cursoParam === 'liderazgo' || cursoParam === 'liderazgo-de-alto-impacto') return 'liderazgo-only';
+  if (cursoParam === 'community-manager-ia' || cursoParam === 'community-ia' || cursoParam === 'cm-ia') return 'cm-ia-only';
   if (cursoParam === 'ia') return 'ia-only';
   if (cursoParam === 'oratoria-valencia') return 'oratoria-valencia';
   if (cursoParam === 'oratoria-caracas' || cursoParam === 'oratoria') return 'oratoria-caracas';
@@ -107,7 +125,7 @@ function resolveViewFromLocation(): string {
 
 export default function App() {
   const [currentView, setCurrentViewState] = useState<string>(() => resolveViewFromLocation());
-  const [selectedCourseId, setSelectedCourseId] = useState<string>('caracas-ia');
+  const [selectedCourseId, setSelectedCourseId] = useState<string>('oratoria-2027');
   const lastTrackedViewRef = useRef<string | null>(
     typeof window !== 'undefined' ? (window as any).__AISO_INITIAL_TRACKED_VIEW__ || null : null
   );
@@ -126,6 +144,14 @@ export default function App() {
       window.history.pushState({}, '', '?portal=ia');
     } else if (view === 'caracas-only') {
       window.history.pushState({}, '', '?sede=caracas');
+    } else if (view === 'arma-tu-curso') {
+      window.history.pushState({}, '', '?curso=arma-tu-curso');
+    } else if (view === 'ventas-only') {
+      window.history.pushState({}, '', '?curso=ventas');
+    } else if (view === 'liderazgo-only') {
+      window.history.pushState({}, '', '?curso=liderazgo');
+    } else if (view === 'cm-ia-only') {
+      window.history.pushState({}, '', '?curso=community-manager-ia');
     } else if (view === 'ia-only') {
       window.history.pushState({}, '', '?curso=ia');
     } else if (view === 'oratoria-caracas') {
@@ -242,6 +268,9 @@ export default function App() {
         courseSection !== currentView &&
         [
           'ia-only',
+          'cm-ia-only',
+          'ventas-only',
+          'liderazgo-only',
           'oratoria-caracas',
           'oratoria-valencia',
           'atencion-only',
@@ -275,7 +304,20 @@ export default function App() {
         >
           <Navbar currentView={currentView} setCurrentView={setCurrentView} />
           <main className="flex-grow">
-            {currentView === 'home' && <Hero />}
+            {currentView === 'home' && (
+              <>
+                <Hero />
+                <Presale2027Banner onNavigateCourseView={setCurrentView} />
+                <ArmaTuCursoOratoria onNavigateView={setCurrentView} />
+                <Workshops
+                  onSelectCourse={handleSelectCourse}
+                  onNavigateCourseView={setCurrentView}
+                />
+              </>
+            )}
+            {currentView === 'arma-tu-curso' && (
+              <ArmaTuCursoOratoria onNavigateView={setCurrentView} />
+            )}
             {currentView === 'about' && <About />}
             {currentView === 'workshops' && (
               <Workshops
@@ -287,7 +329,9 @@ export default function App() {
               <CaracasCoursesOnly onNavigateCourseView={setCurrentView} />
             )}
 
-            {currentView === 'ia-only' && <AICourseOnly />}
+            {(currentView === 'ia-only' || currentView === 'cm-ia-only') && <AICourseOnly />}
+            {currentView === 'ventas-only' && <VentasCourseOnly />}
+            {currentView === 'liderazgo-only' && <LiderazgoCourseOnly />}
             {currentView === 'oratoria-caracas' && <OratoriaCourseOnly city="caracas" />}
             {currentView === 'oratoria-valencia' && <OratoriaCourseOnly city="valencia" />}
             {currentView === 'atencion-only' && <AtencionCourseOnly />}
@@ -307,7 +351,9 @@ export default function App() {
             {currentView === 'students-ia' && <AIStudentPortal />}
             {currentView === 'verification' && <CertificateVerification />}
             {currentView === 'privacy' && <PrivacyPolicy />}
-            {currentView !== 'admin' &&
+            {/* Galería y conector de Instagram ocultos temporalmente a solicitud del usuario */}
+            {false &&
+              currentView !== 'admin' &&
               currentView !== 'students' &&
               currentView !== 'students-ia' &&
               currentView !== 'verification' &&
@@ -319,6 +365,9 @@ export default function App() {
           currentView === 'students-ia' ||
           currentView === 'caracas-only' ||
           currentView === 'ia-only' ||
+          currentView === 'cm-ia-only' ||
+          currentView === 'ventas-only' ||
+          currentView === 'liderazgo-only' ||
           currentView === 'oratoria-caracas' ||
           currentView === 'oratoria-valencia' ||
           currentView === 'atencion-only' ||
@@ -328,19 +377,23 @@ export default function App() {
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <p className="text-slate-400 text-sm font-medium">
                   {currentView === 'instagram-bio'
-                    ? `© ${new Date().getFullYear()} AISO — Academia International Social Oratory · @oratoria_aiso.`
-                    : currentView === 'ia-only'
-                    ? `© ${new Date().getFullYear()} AISO — Curso Práctico: Inteligencia Artificial Aplicada · C.C. Millennium Mall, Caracas. Todos los derechos reservados.`
+                    ? `© ${new Date().getFullYear()} AISO — Academia International Social Oratory · @oratoriasocial · @oratoria_aiso.`
+                    : currentView === 'ia-only' || currentView === 'cm-ia-only'
+                    ? `© ${new Date().getFullYear()} AISO — Community Manager IA Expert de Alto Impacto 2027 · Caracas (Millennium Mall) y Valencia (Auditorio AISO La Viña). Todos los derechos reservados.`
+                    : currentView === 'ventas-only'
+                    ? `© ${new Date().getFullYear()} AISO — Ventas de Alto Impacto 2027 · Caracas (Millennium Mall) y Valencia (Auditorio AISO La Viña). Todos los derechos reservados.`
+                    : currentView === 'liderazgo-only'
+                    ? `© ${new Date().getFullYear()} AISO — Liderazgo de Alto Impacto 2027 · Caracas (Millennium Mall) y Valencia (Auditorio AISO La Viña). Todos los derechos reservados.`
                     : currentView === 'oratoria-caracas'
-                    ? `© ${new Date().getFullYear()} AISO — Curso Práctico: Oratoria de Alto Impacto · Sede Caracas, C.C. Millennium Mall. Todos los derechos reservados.`
+                    ? `© ${new Date().getFullYear()} AISO — Curso de Oratoria 2027 · Sede Caracas (C.C. Millennium Mall) y Valencia (Auditorio AISO). Todos los derechos reservados.`
                     : currentView === 'oratoria-valencia'
-                    ? `© ${new Date().getFullYear()} AISO — Curso Práctico: Oratoria de Alto Impacto · Sede Valencia, Urb. La Viña. Todos los derechos reservados.`
+                    ? `© ${new Date().getFullYear()} AISO — Curso de Oratoria 2027 · Sede Valencia (Urb. La Viña, Auditorio AISO). Todos los derechos reservados.`
                     : currentView === 'atencion-only'
-                    ? `© ${new Date().getFullYear()} AISO — Curso Práctico: Atención al Cliente de Alto Impacto · Caracas y Valencia. Todos los derechos reservados.`
+                    ? `© ${new Date().getFullYear()} AISO — Curso de Atención al Cliente 2027 · Caracas (Millennium Mall) y Valencia (Auditorio AISO La Viña). Todos los derechos reservados.`
                     : currentView === 'etiqueta-only'
                     ? `© ${new Date().getFullYear()} AISO — Clase de Introducción a la Etiqueta y al Protocolo · Hotel Bristol, Barinas. Todos los derechos reservados.`
                     : currentView === 'caracas-only'
-                    ? `© ${new Date().getFullYear()} AISO — Sede Caracas · C.C. Millennium Mall, Los Dos Caminos. Todos los derechos reservados.`
+                    ? `© ${new Date().getFullYear()} AISO — Sede Caracas · C.C. Millennium Mall · Calendario Oficial 2027. Todos los derechos reservados.`
                     : `© ${new Date().getFullYear()} AISO — Portal Exclusivo de Estudiantes. Todos los derechos reservados.`}
                 </p>
               </div>
@@ -348,6 +401,7 @@ export default function App() {
           ) : (
             <Footer setCurrentView={setCurrentView} />
           )}
+          <AisoIAChatWidget currentView={currentView} onNavigateView={setCurrentView} />
           <WhatsAppButton currentView={currentView} />
         </div>
       </AuthProvider>

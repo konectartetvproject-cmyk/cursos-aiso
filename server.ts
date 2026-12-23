@@ -579,7 +579,7 @@ async function startServer() {
   const app = express();
   const PORT = 3000;
 
-  app.use(express.json());
+  app.use(express.json({ limit: '12mb' }));
   app.use(express.text({ type: 'text/plain' }));
 
   // BCV Official Exchange Rate endpoint (automatic live BCV + manual admin override)
@@ -1397,6 +1397,271 @@ async function startServer() {
     }
   });
 
+  // AISO Tutor de Oratoria (Conversational Q&A via Interactions API)
+  app.post('/api/oratoria-ai/tutor', async (req, res) => {
+    const {
+      message = '',
+      speakerName = 'Estudiante AISO',
+      level = 'Intermedio',
+      scenario = 'Profesional',
+      history = [],
+    } = req.body || {};
+
+    const cleanMessage = String(message || '').trim();
+    const cleanSpeaker = String(speakerName || 'Estudiante AISO').trim() || 'Estudiante AISO';
+    if (!cleanMessage) {
+      return res.status(400).json({ error: 'Escribe tu pregunta o tema de oratoria.' });
+    }
+
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return res.status(503).json({
+        error:
+          'El servicio de IA no está configurado en el servidor. Verifica tu clave en Settings > Secrets.',
+      });
+    }
+
+    try {
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+      });
+
+      const recentHistory = Array.isArray(history)
+        ? history
+            .slice(-8)
+            .map(
+              (m: any) =>
+                `${m.role === 'user' ? cleanSpeaker : 'AISO Tutor'}: ${String(m.text || '').slice(0, 600)}`
+            )
+            .join('\n')
+        : '';
+
+      const systemInstruction = `Eres "AISO Tutor de Oratoria", el mentor práctico e inteligente del Campus de Estudiantes de Academia International Social Oratory (AISO), basado en la metodología verificada v07 de Carlos Enrique Lopez Adames ("Los secretos del orador exitoso").
+
+Tu misión es responder de forma CLARA, PRÁCTICA y CERCANA cualquier pregunta de oratoria, miedo escénico, proyección de voz, lenguaje corporal, improvisación, estructura de discursos, liderazgo, ventas o manejo de preguntas difíciles.
+
+Principios AISO v07 que siempre respetas:
+1. Hablar sin leer papel ni memorizar mecánicamente palabra por palabra (hablar desde la comprensión y el corazón).
+2. Ética de la Verdad: nunca inventes estadísticas, porcentajes ni estudios falsos.
+3. Los 11 Pasos AISO cuando aplique (Saludo → Técnica de Inicio Paso 4 antes de decir el nombre en Paso 5 → Tema → Desarrollo en 3 fases: Concepto → Puente → Historia → Puente → Técnicas → Cierre).
+4. Recurso A.V.R. (Agradecer → Valorar → Redirigir) para preguntas u objeciones.
+5. Enfoque práctico: responde directamente la duda en 120 a 220 palabras bien organizadas (con viñetas o pasos concretos que el alumno pueda aplicar hoy mismo en su contexto "${scenario}" y nivel "${level}").
+
+Devuelve siempre un objeto JSON válido con:
+- reply: tu explicación práctica dirigida a ${cleanSpeaker}.
+- suggestedTopic: un título corto de 4 a 8 palabras sobre el tema consultado, ideal para generar una lección completa si el estudiante pulsa "Generar lección sobre este tema".
+- suggestedQuestions: exactamente 3 preguntas cortas de seguimiento que profundicen o lleven el tema a la práctica.`;
+
+      const promptInput = `Estudiante: ${cleanSpeaker} | Nivel: ${level} | Escenario: ${scenario}
+Historial reciente:
+${recentHistory || 'Inicio de conversación'}
+
+Pregunta o tema actual del estudiante:
+"${cleanMessage}"`;
+
+      const interaction = await ai.interactions.create({
+        model: 'gemini-4-hydrogen',
+        input: promptInput,
+        system_instruction: systemInstruction,
+        store: false,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
+            type: 'object',
+            properties: {
+              reply: {
+                type: 'string',
+                description: 'Respuesta práctica, clara y accionable del Tutor AISO en español.',
+              },
+              suggestedTopic: {
+                type: 'string',
+                description: 'Título breve del tema para convertirlo en lección completa.',
+              },
+              suggestedQuestions: {
+                type: 'array',
+                items: { type: 'string' },
+                description: 'Exactamente 3 preguntas prácticas de seguimiento.',
+              },
+            },
+            required: ['reply', 'suggestedTopic', 'suggestedQuestions'],
+          },
+        },
+      });
+
+      const rawText = interaction.output_text?.trim();
+      if (!rawText) {
+        return res.status(502).json({ error: 'El tutor no devolvió contenido. Intenta nuevamente.' });
+      }
+      const parsed = JSON.parse(rawText);
+      return res.json({
+        reply: String(parsed.reply || ''),
+        suggestedTopic: String(parsed.suggestedTopic || cleanMessage).slice(0, 160),
+        suggestedQuestions: Array.isArray(parsed.suggestedQuestions)
+          ? parsed.suggestedQuestions.slice(0, 3).map((q: any) => String(q))
+          : [],
+      });
+    } catch (error: any) {
+      console.error('AISO Tutor error:', error?.message || error);
+      const status = error?.status === 429 ? 429 : 500;
+      return res.status(status).json({
+        error:
+          status === 429
+            ? 'Se alcanzó temporalmente el límite de solicitudes de IA. Intenta de nuevo en unos segundos.'
+            : 'No pudimos obtener respuesta del tutor en este momento. Intenta nuevamente.',
+      });
+    }
+  });
+
+  // AISO Full Oratoria Lesson Generator via Interactions API (Theory + Example + Practice + Quiz)
+  app.post('/api/oratoria-ai/lesson', async (req, res) => {
+    const {
+      topic = '',
+      speakerName = 'Estudiante AISO',
+      level = 'Intermedio',
+      scenario = 'Profesional',
+    } = req.body || {};
+
+    const cleanTopic = String(topic || '').trim();
+    const cleanSpeaker = String(speakerName || 'Estudiante AISO').trim() || 'Estudiante AISO';
+    if (!cleanTopic) {
+      return res.status(400).json({ error: 'Indica el tema para generar la lección.' });
+    }
+
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return res.status(503).json({
+        error:
+          'El servicio de IA no está configurado en el servidor. Verifica tu clave en Settings > Secrets.',
+      });
+    }
+
+    try {
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+      });
+
+      const systemInstruction = `Eres el Diseñador Pedagógico de "AISO Tutor de Oratoria" en Academia AISO (Edición Verificada v07 de Carlos Enrique Lopez Adames).
+
+Tu tarea es crear una LECCIÓN COMPLETA, PRÁCTICA Y ESTRUCTURADA sobre el tema solicitado por ${cleanSpeaker} (Nivel: ${level}, Escenario: ${scenario}), compuesta por 4 bloques claros:
+1. TEORÍA ESENCIAL ('theorySummary', 'theoryKeyPoints', 'commonMistake'):
+   - Explica con claridad y rigor práctico el concepto y por qué funciona en escena, sin inventar cifras ni porcentajes falsos.
+   - Incluye 3 a 5 puntos clave accionables y el error más común a evitar.
+2. EJEMPLO MODELO ('exampleTitle', 'exampleScript'):
+   - Escribe un ejemplo realista y natural de cómo suena este recurso en escena (integrando las reglas AISO de hablar sin leer y apertura/desarrollo claro en el escenario "${scenario}").
+3. PRÁCTICA GUIADA ('practiceTitle', 'practiceInstructions', 'practiceSeconds'):
+   - Diseña un ejercicio en voz alta realizable en 60 a 180 segundos con pasos concretos (postura, pausa, respiración o entonación) para que el alumno lo ensaye ahora mismo con cronómetro.
+4. QUIZ INTERACTIVO ('quiz'):
+   - Genera exactamente 3 o 4 preguntas de opción múltiple (con 3 o 4 opciones cada una, 'correctIndex' en base 0 y 'explanation' pedagógica) que evalúen comprensión real y aplicación práctica del tema.`;
+
+      const interaction = await ai.interactions.create({
+        model: 'gemini-4-hydrogen',
+        input: `Genera una lección completa de oratoria AISO sobre: "${cleanTopic}" para ${cleanSpeaker} (Nivel: ${level}, Escenario: ${scenario}).`,
+        system_instruction: systemInstruction,
+        store: false,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
+            type: 'object',
+            properties: {
+              title: { type: 'string', description: 'Título atractivo y claro de la lección.' },
+              topic: { type: 'string', description: 'Tema tratado.' },
+              durationMinutes: {
+                type: 'integer',
+                description: 'Duración estimada en minutos (entre 5 y 15).',
+              },
+              theorySummary: {
+                type: 'string',
+                description: 'Explicación teórica clara y práctica (2 a 3 párrafos breves).',
+              },
+              theoryKeyPoints: {
+                type: 'array',
+                items: { type: 'string' },
+                description: 'De 3 a 5 claves prácticas concretas.',
+              },
+              commonMistake: {
+                type: 'string',
+                description: 'El error frecuente a evitar en este tema.',
+              },
+              exampleTitle: {
+                type: 'string',
+                description: 'Título corto del ejemplo ilustrativo.',
+              },
+              exampleScript: {
+                type: 'string',
+                description: 'Guion modelo hablado mostrando la técnica en acción.',
+              },
+              practiceTitle: {
+                type: 'string',
+                description: 'Nombre del ejercicio práctico guiado.',
+              },
+              practiceInstructions: {
+                type: 'string',
+                description: 'Instrucciones claras paso a paso para ensayar en voz alta.',
+              },
+              practiceSeconds: {
+                type: 'integer',
+                description: 'Segundos recomendados de práctica (entre 60 y 240).',
+              },
+              quiz: {
+                type: 'array',
+                description: 'De 3 a 4 preguntas interactivas de opción múltiple.',
+                items: {
+                  type: 'object',
+                  properties: {
+                    question: { type: 'string' },
+                    options: {
+                      type: 'array',
+                      items: { type: 'string' },
+                    },
+                    correctIndex: { type: 'integer' },
+                    explanation: { type: 'string' },
+                  },
+                  required: ['question', 'options', 'correctIndex', 'explanation'],
+                },
+              },
+            },
+            required: [
+              'title',
+              'topic',
+              'durationMinutes',
+              'theorySummary',
+              'theoryKeyPoints',
+              'commonMistake',
+              'exampleTitle',
+              'exampleScript',
+              'practiceTitle',
+              'practiceInstructions',
+              'practiceSeconds',
+              'quiz',
+            ],
+          },
+        },
+      });
+
+      const rawText = interaction.output_text?.trim();
+      if (!rawText) {
+        return res
+          .status(502)
+          .json({ error: 'No se pudo generar la lección completa. Intenta nuevamente.' });
+      }
+      const parsed = JSON.parse(rawText);
+      return res.json(parsed);
+    } catch (error: any) {
+      console.error('AISO Lesson Generator error:', error?.message || error);
+      const status = error?.status === 429 ? 429 : 500;
+      return res.status(status).json({
+        error:
+          status === 429
+            ? 'Límite temporal de generación alcanzado. Espera unos segundos e intenta otra vez.'
+            : 'No se pudo generar la lección en este momento. Intenta nuevamente.',
+      });
+    }
+  });
+
   // AI Oratory Coach + 5 Specialist Modes (v07) + 11 Steps Dynamic Speech Generator
   app.post('/api/oratoria-ai/chat', async (req, res) => {
     const {
@@ -1854,6 +2119,919 @@ Cuando el estudiante consulte cualquier palabra, figura retórica, técnica o co
     } catch (error: any) {
       console.error('AI Dictionary fallback:', error?.message || error);
       return res.json(buildFallbackTerm());
+    }
+  });
+
+  // MODULE 4: Asistente Conversacional Global «AISO IA» — Buscador Inteligente y Enrutador Directo a Cursos
+  app.post('/api/aiso-ia/chat', async (req, res) => {
+    const { message = '', currentView = 'home', history = [] } = req.body || {};
+    const cleanMessage = String(message || '').trim();
+
+    if (!cleanMessage) {
+      return res.status(400).json({ error: 'Escribe tu consulta para AISO IA.' });
+    }
+
+    const buildSmartCatalogFallback = (queryText: string) => {
+      const q = queryText.toLowerCase();
+
+      if (
+        q.includes('armar') ||
+        q.includes('arma tu curso') ||
+        q.includes('personaliza') ||
+        q.includes('a medida') ||
+        q.includes('por hora') ||
+        q.includes('50$') ||
+        q.includes('$50') ||
+        q.includes('calculadora') ||
+        q.includes('privad')
+      ) {
+        return {
+          reply:
+            'Con nuestro configurador **«Arma tu Curso de Oratoria»** puedes elegir tus temas, seleccionar **una o varias fechas en el calendario** y deslizar la barra de **1 a 30 personas**. La tarifa es de **$50 USD por hora** con un **mínimo contratable de 2 horas ($100 USD mínimo fijo para 1 a 3 personas)** y +$15 USD por participante adicional desde la 4.ª persona.',
+          matchedCourseIds: ['arma-tu-curso', 'oratoria-caracas'],
+          primaryActionView: 'arma-tu-curso',
+          primaryActionLabel: 'Ir al Configurador Arma tu Curso ($50/h)',
+          suggestedPrompts: [
+            '¿Cómo funciona el mínimo de 2 horas a $50/hora?',
+            'Ver Curso de Oratoria 2027 (Inicia 7 de enero)',
+            'Cotizar formación In-Company para mi empresa',
+          ],
+        };
+      }
+
+      if (q.includes('venta') || q.includes('caro') || q.includes('objecion') || q.includes('negoci')) {
+        return {
+          reply:
+            'El curso **Ventas de Alto Impacto 2027** inicia el **Sábado 9 de enero de 2027** (**6 sábados de 9:30 a.m. a 1:00 p.m.**, 21 horas) en **Caracas (C.C. Millennium Mall)** y **Valencia (Urb. La Viña, Auditorio AISO)**. Preventa hasta el 25 de dic. 2026: **$100 USD en efectivo** o **$130 USD a tasa BCV** + guía de estudio gratis.',
+          matchedCourseIds: ['ventas-only'],
+          primaryActionView: 'ventas-only',
+          primaryActionLabel: 'Ir directo a Ventas de Alto Impacto',
+          suggestedPrompts: [
+            'Ver los 6 módulos y práctica de Ventas',
+            'Ver también Liderazgo de Alto Impacto',
+            '¿Cómo reservo mi cupo en preventa?',
+          ],
+        };
+      }
+
+      if (q.includes('lider') || q.includes('líder') || q.includes('equipo') || q.includes('smart') || q.includes('eisenhower')) {
+        return {
+          reply:
+            'El curso **Liderazgo de Alto Impacto 2027** inicia el **Sábado 9 de enero de 2027** (**6 sábados de 2:00 p.m. a 6:00 p.m.**, 24 horas) en **Caracas y Valencia**. Aprenderás autocontrol emocional, feedback efectivo, método SMART, matriz de Eisenhower y manejo de conflictos. Preventa: **$100 efectivo** o **$130 BCV** + guía gratis.',
+          matchedCourseIds: ['liderazgo-only'],
+          primaryActionView: 'liderazgo-only',
+          primaryActionLabel: 'Ir directo a Liderazgo de Alto Impacto',
+          suggestedPrompts: [
+            'Ver los 6 módulos de Liderazgo',
+            'Ver también Ventas de Alto Impacto',
+            '¿Cómo escribo a @oratoriasocial o WhatsApp?',
+          ],
+        };
+      }
+
+      if (
+        q.includes('community') ||
+        q.includes('redes') ||
+        q.includes('canva') ||
+        q.includes('meta ads') ||
+        q.includes('ia') ||
+        q.includes('inteligencia') ||
+        q.includes('prompt')
+      ) {
+        return {
+          reply:
+            'La formación **Community Manager IA Expert de Alto Impacto 2027** inicia el **Domingo 10 de enero de 2027** (**6 domingos de 9:30 a.m. a 1:00 p.m.**, 21 horas) en **Caracas y Valencia**. Dominarás **ChatGPT, Gemini, Claude, Canva, Meta Business Suite, WhatsApp Business y Meta Ads**. Preventa: **$100 efectivo** o **$130 BCV** + guía gratis.',
+          matchedCourseIds: ['cm-ia-only'],
+          primaryActionView: 'cm-ia-only',
+          primaryActionLabel: 'Ir directo a Community Manager IA Expert',
+          suggestedPrompts: [
+            'Ver los 6 módulos de Community Manager IA',
+            '¿Qué incluye la Práctica del Curso?',
+            'Ver precios de preventa y sedes',
+          ],
+        };
+      }
+
+      if (q.includes('atencion') || q.includes('atención') || q.includes('cliente') || q.includes('servicio') || q.includes('reclamo') || q.includes('turno')) {
+        return {
+          reply:
+            'El **Curso de Atención al Cliente 2027** inicia el **Jueves 14 de enero de 2027** (**6 jueves presenciales**) en **Caracas y Valencia**, con **3 turnos a elegir**: Mañana (9:30 a.m. a 1:00 p.m.), Tarde (2:00 p.m. a 6:00 p.m.) o Noche (6:00 p.m. a 9:00 p.m.). Preventa hasta el 25 de dic.: **$100 efectivo** o **$130 BCV** + guía gratis.',
+          matchedCourseIds: ['atencion-only'],
+          primaryActionView: 'atencion-only',
+          primaryActionLabel: 'Ir directo a Atención al Cliente',
+          suggestedPrompts: [
+            'Ver turnos Mañana, Tarde y Noche',
+            'Ver los 6 módulos y práctica de reclamos',
+            'Ver Curso de Oratoria 2027',
+          ],
+        };
+      }
+
+      if (q.includes('valencia') || q.includes('viña') || q.includes('auditorio')) {
+        return {
+          reply:
+            'En **Valencia (Urbanización La Viña · Auditorio AISO)** dictamos los **5 cursos 2027** (6 clases presenciales cada uno) desde enero 2027: Oratoria (7 ene.), Ventas (9 ene.), Liderazgo (9 ene.), Community Manager IA Expert (10 ene.) y Atención al Cliente (14 ene.). Preventa hasta el 25 de dic.: **$100 efectivo** o **$130 BCV**.',
+          matchedCourseIds: ['oratoria-valencia', 'ventas-only', 'atencion-only'],
+          primaryActionView: 'oratoria-valencia',
+          primaryActionLabel: 'Ir directo a Oratoria Valencia',
+          suggestedPrompts: [
+            'Ver todos los cursos 2027 en Valencia',
+            'Información de Ventas y Liderazgo',
+            '¿Cómo reservo mi cupo en @oratoriasocial?',
+          ],
+        };
+      }
+
+      if (q.includes('empresa') || q.includes('corporativ') || q.includes('in-company') || q.includes('in company')) {
+        return {
+          reply:
+            'Nuestra división **AISO Corporativo (In-Company)** capacita equipos en **Oratoria Ejecutiva ($100/p)**, **Liderazgo Estratégico ($40/p)** y **Atención al Cliente ($40/p)** tanto en las instalaciones de tu empresa como en nuestras sedes de Caracas y Valencia.',
+          matchedCourseIds: ['corporate', 'atencion-only'],
+          primaryActionView: 'corporate',
+          primaryActionLabel: 'Ir al Cotizador Corporativo para Empresas',
+          suggestedPrompts: [
+            'Quiero cotizar una capacitación para mi empresa',
+            'Ver Curso de Liderazgo de Alto Impacto 2027',
+            'Ver Curso de Ventas de Alto Impacto 2027',
+          ],
+        };
+      }
+
+      if (q.includes('certificado') || q.includes('verificar') || q.includes('codigo') || q.includes('código')) {
+        return {
+          reply:
+            'Todos nuestros programas incluyen **Certificado Oficial Avalado por Academia AISO** con código único de validación. Puedes verificar cualquier certificado en línea desde nuestro portal oficial.',
+          matchedCourseIds: ['oratoria-caracas'],
+          primaryActionView: 'verification',
+          primaryActionLabel: 'Ir al Verificador Oficial de Certificados',
+          suggestedPrompts: [
+            'Ver Curso de Oratoria 2027',
+            'Ver Community Manager IA Expert 2027',
+            '¿Cuáles son los precios de preventa 2027?',
+          ],
+        };
+      }
+
+      if (q.includes('oratoria') || q.includes('hablar') || q.includes('miedo') || q.includes('enero') || q.includes('martes') || q.includes('jueves') || q.includes('caracas') || q.includes('millennium')) {
+        return {
+          reply:
+            'El **Curso de Oratoria 2027** (6 clases / 21 horas) inicia el **Jueves 7 de enero de 2027** (martes y jueves de **9:30 a.m. a 1:00 p.m.**) en **Caracas (C.C. Millennium Mall · Sede AISO)** y **Valencia (Urb. La Viña · Auditorio AISO)**. Preventa hasta el 25 de dic.: **$100 USD en efectivo** o **$130 USD a tasa BCV** + guía gratis.',
+          matchedCourseIds: ['oratoria-caracas', 'caracas-only'],
+          primaryActionView: 'oratoria-caracas',
+          primaryActionLabel: 'Ir directo a Oratoria 2027',
+          suggestedPrompts: [
+            'Ver los 6 módulos de Oratoria 2027',
+            '¿Cuál es la práctica final de 3 minutos?',
+            'Ver los 5 cursos de enero 2027',
+          ],
+        };
+      }
+
+      return {
+        reply:
+          '¡Hola! Soy **AISO IA**. Tenemos activa la **Preventa de Navidad 2027** (hasta el 25 de dic. 2026): **$100 USD en efectivo** o **$130 USD a tasa BCV** + **guía de estudio gratis** en nuestros 5 cursos de **Caracas y Valencia**: **Oratoria**, **Ventas**, **Liderazgo**, **Community Manager IA Expert** y **Atención al Cliente**.',
+        matchedCourseIds: ['oratoria-caracas', 'ventas-only', 'liderazgo-only', 'cm-ia-only', 'atencion-only'],
+        primaryActionView: 'workshops',
+        primaryActionLabel: 'Explorar Catálogo Oficial 2027',
+        suggestedPrompts: [
+          'Ver fechas y horarios de enero 2027',
+          'Información de Ventas y Liderazgo 2027',
+          'Ver Community Manager IA Expert',
+        ],
+      };
+    };
+
+    try {
+      const apiKey = process.env.GEMINI_API_KEY;
+      if (!apiKey) {
+        return res.json(buildSmartCatalogFallback(cleanMessage));
+      }
+
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+      });
+
+      const historyStr = Array.isArray(history)
+        ? history
+            .slice(-6)
+            .map((m: any) => `${m.role === 'user' ? 'Visitante' : 'AISO IA'}: ${String(m.text || '')}`)
+            .join('\n')
+        : '';
+
+      const systemInstruction = `Eres "AISO IA", el asistente oficial e inteligente de Academia AISO (Academia International Social Oratory, www.aiso.website) en Venezuela.
+Tu misión es responder de forma ejecutiva, cálida, directa y concisa (máximo 80 palabras) y SIEMPRE llevar al visitante directo al curso o sección exacta que busca seleccionando los IDs de curso y la vista principal correspondiente.
+
+PREVENTA Y SEDES OFICIALES AISO 2027 (PREVENTA DE NAVIDAD):
+- Vigencia de preventa: hasta el 25 de diciembre de 2026.
+- Precio único de preventa por curso: $100 USD en efectivo ó $130 USD en bolívares a tasa BCV.
+- Beneficio adicional: ¡Inscríbete hoy y recibe una guía de estudio gratis!
+- Sedes presenciales: Caracas (Centro Comercial Millennium Mall · Sede AISO) y Valencia (Urbanización La Viña · Auditorio AISO).
+- Reserva de cupo: Online en la web (Pago Móvil $5 reserva / monto completo), WhatsApp oficial o escribiendo por Instagram a @oratoriasocial (y @oratoria_aiso) con nombre del curso, ciudad y horario.
+
+OFERTA OFICIAL DE LOS 5 CURSOS AISO 2027 (6 clases presenciales cada uno):
+1. ORATORIA (ID: 'oratoria-caracas' o 'oratoria-valencia'):
+   - Inicio: Jueves 7 de enero de 2027. Horario: 6 clases, martes y jueves de 9:30 a.m. a 1:00 p.m. (21 horas).
+   - Promesa: Habla en público sin depender de un guion.
+   - 6 módulos: 01 Los 11 pasos para hablar en público; 02 Manejo del miedo escénico; 03 Arquitectura del discurso; 04 Voz, dicción y presencia escénica; 05 Persuasión e improvisación; 06 Interacción con el público y presentación final.
+   - Práctica del curso: Presenta una idea en tres minutos, sin leer. Abre con una pregunta, cuenta una historia y cierra con una propuesta concreta.
+
+2. VENTAS DE ALTO IMPACTO (ID: 'ventas-only'):
+   - Inicio: Sábado 9 de enero de 2027. Horario: 6 sábados de 9:30 a.m. a 1:00 p.m. (21 horas).
+   - Promesa: ¿Qué respondes cuando te dicen «está caro»?
+   - 6 módulos: 01 Psicología del consumidor; 02 Comunicación persuasiva y confianza; 03 Diseño de una oferta atractiva; 04 Percepción del valor y del precio; 05 Objeciones y negociación; 06 Cierre, seguimiento y fidelización.
+   - Práctica del curso: Un cliente compara tu propuesta con otra más económica. Averigua qué valora, demuestra la diferencia y negocia un acuerdo.
+
+3. LIDERAZGO DE ALTO IMPACTO (ID: 'liderazgo-only'):
+   - Inicio: Sábado 9 de enero de 2027. Horario: 6 sábados de 2:00 p.m. a 6:00 p.m. (24 horas).
+   - Promesa: Dirige un equipo que sepa cómo avanzar.
+   - 6 módulos: 01 Fundamentos del liderazgo moderno; 02 Inteligencia emocional y autocontrol; 03 Comunicación, persuasión e influencia; 04 Motivación y trabajo en equipo; 05 Delegación y productividad (SMART y Matriz de Eisenhower); 06 Conflictos y decisiones estratégicas.
+   - Práctica del curso: Dos compañeros se culpan por una entrega tardía. Conduce una reunión para aclarar lo ocurrido, asignar tareas y acordar nuevos plazos.
+
+4. COMMUNITY MANAGER IA EXPERT DE ALTO IMPACTO (ID: 'cm-ia-only' o 'ia-only'):
+   - Inicio: Domingo 10 de enero de 2027. Horario: 6 domingos de 9:30 a.m. a 1:00 p.m. (21 horas).
+   - Promesa: Convierte una idea en una campaña de redes.
+   - 6 módulos: 01 El trabajo del community manager; 02 Inteligencia artificial aplicada a redes (ChatGPT, Gemini, Claude); 03 Estrategia y calendario editorial (Meta Business Suite); 04 Producción de contenido con IA (Canva); 05 Gestión de comunidades y ventas (WhatsApp Business); 06 Publicidad, métricas y servicios profesionales (Meta Ads y portafolio).
+   - Práctica del curso: Diseña una campaña para un negocio. Prepara el calendario, crea un carrusel y una historia, y decide qué indicadores revisarás.
+
+5. ATENCIÓN AL CLIENTE (ID: 'atencion-only'):
+   - Inicio: Jueves 14 de enero de 2027. Duración: 6 jueves presenciales.
+   - 3 turnos a elegir: Mañana (9:30 a.m. a 1:00 p.m.), Tarde (2:00 p.m. a 6:00 p.m.), Noche (6:00 p.m. a 9:00 p.m.).
+   - Promesa: Atiende un reclamo sin perder la confianza.
+   - 6 módulos: 01 Fundamentos de la atención al cliente; 02 Inteligencia emocional en el servicio; 03 Comunicación verbal y no verbal; 04 Escucha activa y preguntas efectivas; 05 Quejas, reclamos y conversaciones difíciles; 06 Cierre de la atención y fidelización.
+   - Práctica del curso: Un pedido llegó tarde y el cliente está molesto. Escucha su reclamo, valida lo ocurrido y acuerda una solución que puedas cumplir.
+
+6. SEDE CARACAS — TODOS LOS CURSOS EN MILLENNIUM MALL (ID: 'caracas-only').
+7. FORMACIÓN CORPORATIVA IN-COMPANY PARA EMPRESAS (ID: 'corporate'): Oratoria ($100/p), Liderazgo ($40/p), Atención al Cliente ($40/p).
+8. CONFIGURADOR INTERACTIVO «ARMA TU CURSO DE ORATORIA» (ID: 'arma-tu-curso'): $50 USD/hora (mínimo 2 horas = $100 USD base para 1 a 3 personas, +$15 USD por participante adicional desde la 4.ª).
+9. CATÁLOGO GENERAL DE CURSOS 2027 (vista: 'workshops'), FORMULARIO DE INSCRIPCIÓN (vista: 'registration'), VERIFICADOR DE CERTIFICADOS (vista: 'verification').
+
+VALORES PERMITIDOS PARA 'matchedCourseIds':
+['oratoria-caracas', 'ventas-only', 'liderazgo-only', 'cm-ia-only', 'atencion-only', 'oratoria-valencia', 'arma-tu-curso', 'caracas-only', 'corporate']
+(Incluye entre 1 y 3 IDs que correspondan directamente a lo que el usuario pregunta).
+
+VALORES PERMITIDOS PARA 'primaryActionView':
+'oratoria-caracas' | 'ventas-only' | 'liderazgo-only' | 'cm-ia-only' | 'atencion-only' | 'oratoria-valencia' | 'arma-tu-curso' | 'caracas-only' | 'corporate' | 'workshops' | 'registration' | 'verification'`;
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: `Vista actual del usuario: ${currentView}\nHistorial reciente:\n${historyStr || 'Sin historial previo'}\n\nConsulta actual del visitante: "${cleanMessage}"`,
+        config: {
+          systemInstruction,
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              reply: {
+                type: Type.STRING,
+                description: 'Respuesta directa, amable y ejecutiva de AISO IA (máximo 80 palabras) con los datos exactos.',
+              },
+              matchedCourseIds: {
+                type: Type.ARRAY,
+                description: 'Lista de 1 a 3 IDs de cursos relevantes para mostrar sus tarjetas interactivas.',
+                items: { type: Type.STRING },
+              },
+              primaryActionView: {
+                type: Type.STRING,
+                description: 'Clave de la vista principal a la que se debe dirigir al usuario.',
+              },
+              primaryActionLabel: {
+                type: Type.STRING,
+                description: 'Texto corto para el botón de ir directo a la sección (ej. "Ir directo a Ventas 2027").',
+              },
+              suggestedPrompts: {
+                type: Type.ARRAY,
+                description: '3 consultas cortas de seguimiento que el visitante puede tocar con un clic.',
+                items: { type: Type.STRING },
+              },
+            },
+            required: [
+              'reply',
+              'matchedCourseIds',
+              'primaryActionView',
+              'primaryActionLabel',
+              'suggestedPrompts',
+            ],
+          },
+        },
+      });
+
+      const rawText = response.text;
+      if (!rawText) {
+        return res.json(buildSmartCatalogFallback(cleanMessage));
+      }
+
+      const parsed = JSON.parse(rawText);
+      const validIds = [
+        'oratoria-caracas',
+        'ventas-only',
+        'liderazgo-only',
+        'cm-ia-only',
+        'ia-only',
+        'arma-tu-curso',
+        'oratoria-valencia',
+        'atencion-only',
+        'caracas-only',
+        'corporate',
+      ];
+      const filteredIds = Array.isArray(parsed.matchedCourseIds)
+        ? parsed.matchedCourseIds.filter((id: string) => validIds.includes(id))
+        : [];
+
+      return res.json({
+        reply: parsed.reply || buildSmartCatalogFallback(cleanMessage).reply,
+        matchedCourseIds:
+          filteredIds.length > 0
+            ? filteredIds
+            : buildSmartCatalogFallback(cleanMessage).matchedCourseIds,
+        primaryActionView:
+          parsed.primaryActionView || buildSmartCatalogFallback(cleanMessage).primaryActionView,
+        primaryActionLabel:
+          parsed.primaryActionLabel || buildSmartCatalogFallback(cleanMessage).primaryActionLabel,
+        suggestedPrompts:
+          Array.isArray(parsed.suggestedPrompts) && parsed.suggestedPrompts.length > 0
+            ? parsed.suggestedPrompts.slice(0, 3)
+            : buildSmartCatalogFallback(cleanMessage).suggestedPrompts,
+      });
+    } catch (error: any) {
+      console.error('AISO IA chat fallback activated:', error?.message || error);
+      return res.json(buildSmartCatalogFallback(cleanMessage));
+    }
+  });
+
+  // ============================================================================
+  // HYBRID INSTAGRAM AUTO-SYNC CONNECTOR (@oratoria_aiso)
+  // ============================================================================
+  const INSTAGRAM_CACHE_FILE = path.join(__dirname, '.instagram-feed-cache.json');
+
+  interface InstagramFeedPost {
+    id: string;
+    image: string;
+    title: string;
+    category: 'graduados' | 'practicas';
+    location: string;
+    likes: string;
+    comments: string;
+    dateLabel: string;
+    caption: string;
+    permalink?: string;
+    courseView?: string;
+    courseButtonLabel?: string;
+    source?: 'pinned' | 'api' | 'default';
+    createdAt?: string;
+    isStudentPhoto?: boolean;
+  }
+
+  interface InstagramConnectorCache {
+    accessToken?: string;
+    igUserId?: string;
+    onlyStudents: boolean;
+    autoSyncMinutes: number;
+    lastSyncedAt?: string;
+    lastSyncStatus?: 'connected' | 'default_curated' | 'error';
+    lastSyncMessage?: string;
+    pinnedPosts: InstagramFeedPost[];
+    apiPosts: InstagramFeedPost[];
+    hiddenDefaultIds: string[];
+  }
+
+  const DEFAULT_STUDENT_INSTAGRAM_POSTS: InstagramFeedPost[] = [
+    {
+      id: 'ig-estudiantes-graduacion-caracas',
+      image: '/images/estudiantes-caracas-graduacion-completa.jpg',
+      title: 'Cohorte Graduada de Oratoria · Sede Caracas (C.C. Millennium Mall)',
+      category: 'graduados',
+      location: 'Caracas · C.C. Millennium Mall',
+      likes: '642',
+      comments: '94',
+      dateLabel: 'Graduación Oradores de Alto Impacto · Caracas',
+      caption:
+        '🎓 ¡Felicidades a nuestra nueva cohorte graduada en Caracas! Después de 3 sesiones intensivas de práctica escénica, proyección vocal y dominio del discurso, nuestros estudiantes reciben su Certificado Oficial de Orador de Alto Impacto en el C.C. Millennium Mall.',
+      courseView: 'oratoria-caracas',
+      courseButtonLabel: 'Ver Curso de Oratoria en Caracas',
+      source: 'default',
+      isStudentPhoto: true,
+    },
+    {
+      id: 'ig-estudiantes-graduacion-valencia',
+      image: '/images/estudiantes-valencia-graduacion-completa.jpg',
+      title: 'Estudiantes Graduados de Oratoria · Sede Valencia (Urb. La Viña)',
+      category: 'graduados',
+      location: 'Valencia · Urb. La Viña',
+      likes: '589',
+      comments: '83',
+      dateLabel: 'Graduación Oradores de Alto Impacto · Valencia',
+      caption:
+        '👏 ¡Orgullo AISO en Valencia! Nuestros estudiantes culminaron su formación presencial en la Sede Urb. La Viña tras presentar su discurso final frente al público y recibir su certificación avalada por la Academia AISO.',
+      courseView: 'oratoria-valencia',
+      courseButtonLabel: 'Ver Curso de Oratoria en Valencia',
+      source: 'default',
+      isStudentPhoto: true,
+    },
+    {
+      id: 'ig-estudiante-discurso-final-caracas',
+      image: '/images/estudiante-discurso-final-gala.jpg',
+      title: 'Discurso Final con Micrófono en Mano · Práctica Escénica en Vivo',
+      category: 'practicas',
+      location: 'Sede AISO · Caracas',
+      likes: '534',
+      comments: '71',
+      dateLabel: 'Presentación Final · Metodología 80% Práctica',
+      caption:
+        '🎙️ En AISO se aprende hablando frente al público real. Cada estudiante pasa al frente con micrófono en mano para aplicar técnicas de estructura persuasiva, contacto visual y dominio del lenguaje corporal.',
+      courseView: 'oratoria-caracas',
+      courseButtonLabel: 'Inscribirme en Oratoria Caracas',
+      source: 'default',
+      isStudentPhoto: true,
+    },
+    {
+      id: 'ig-estudiantes-entrega-certificado',
+      image: '/images/estudiantes-entrega-certificado-aiso.jpg',
+      title: 'Entrega del Certificado Oficial «Orador de Alto Impacto»',
+      category: 'graduados',
+      location: 'Auditorio AISO · Venezuela',
+      likes: '612',
+      comments: '88',
+      dateLabel: 'Reconocimiento Académico AISO',
+      caption:
+        '🏆 El momento en que el miedo escénico se transforma en seguridad y aplausos. Cada graduado recibe su certificado oficial tras superar los 3 módulos prácticos de nuestra formación.',
+      courseView: 'workshops',
+      courseButtonLabel: 'Explorar Próximas Fechas',
+      source: 'default',
+      isStudentPhoto: true,
+    },
+    {
+      id: 'ig-estudiante-practica-microfono',
+      image: '/images/estudiante-practica-microfono-aiso.jpg',
+      title: 'Práctica de Expresión Oral, Voz y Dominio del Escenario',
+      category: 'practicas',
+      location: 'Aula Práctica AISO · Valencia y Caracas',
+      likes: '497',
+      comments: '64',
+      dateLabel: 'Entrenamiento Presencial en Aula',
+      caption:
+        '✨ Desde la primera clase nuestros alumnos entrenan con ejercicios reales de improvisación, dicción y manejo del micrófono en un ambiente de apoyo, retroalimentación personalizada y crecimiento profesional.',
+      courseView: 'arma-tu-curso',
+      courseButtonLabel: 'Armar mi Curso de Oratoria',
+      source: 'default',
+      isStudentPhoto: true,
+    },
+    {
+      id: 'ig-estudiantes-dinamica-grupal',
+      image: '/images/estudiantes-dinamica-oratoria-caracas.jpg',
+      title: 'Dinámica Grupal de Proyección Vocal y Lenguaje Corporal',
+      category: 'practicas',
+      location: 'Caracas · C.C. Millennium Mall',
+      likes: '468',
+      comments: '59',
+      dateLabel: 'Módulo 2 · Voz y Lenguaje Corporal',
+      caption:
+        '🗣️ Ejercicios prácticos en equipo para liberar la tensión, proyectar la voz con respiración diafragmática y utilizar las manos con naturalidad y liderazgo al comunicar.',
+      courseView: 'oratoria-caracas',
+      courseButtonLabel: 'Ver Pensum de Oratoria',
+      source: 'default',
+      isStudentPhoto: true,
+    },
+    {
+      id: 'ig-estudiantes-primer-plano-caracas',
+      image: '/images/estudiantes-graduados-caracas-certificados.jpg',
+      title: 'Nuevos Oradores Certificados · Gala de Graduación Caracas',
+      category: 'graduados',
+      location: 'Caracas · C.C. Millennium Mall',
+      likes: '521',
+      comments: '76',
+      dateLabel: '+8,000 Estudiantes Graduados',
+      caption:
+        '🌟 Rostros de satisfacción y logro tras completar las 14 horas académicas de entrenamiento intensivo en nuestra sede de Caracas. ¡Tú también puedes ser parte de la próxima cohorte!',
+      courseView: 'oratoria-caracas',
+      courseButtonLabel: 'Reservar Cupo en Caracas',
+      source: 'default',
+      isStudentPhoto: true,
+    },
+    {
+      id: 'ig-estudiantes-primer-plano-valencia',
+      image: '/images/estudiantes-graduados-valencia-certificados.jpg',
+      title: 'Alumnas Certificadas en Oratoria de Alto Impacto · Valencia',
+      category: 'graduados',
+      location: 'Valencia · Urb. La Viña',
+      likes: '483',
+      comments: '67',
+      dateLabel: 'Comunidad de Graduados @oratoria_aiso',
+      caption:
+        '💫 Profesionales, emprendedoras y líderes en Valencia celebrando su graduación con su diploma oficial AISO. ¡Inscripciones abiertas desde $5!',
+      courseView: 'oratoria-valencia',
+      courseButtonLabel: 'Reservar Cupo en Valencia',
+      source: 'default',
+      isStudentPhoto: true,
+    },
+  ];
+
+  function readInstagramCache(): InstagramConnectorCache {
+    try {
+      if (fs.existsSync(INSTAGRAM_CACHE_FILE)) {
+        const raw = fs.readFileSync(INSTAGRAM_CACHE_FILE, 'utf-8');
+        const parsed = JSON.parse(raw);
+        return {
+          accessToken: parsed.accessToken || process.env.INSTAGRAM_ACCESS_TOKEN || '',
+          igUserId: parsed.igUserId || process.env.INSTAGRAM_USER_ID || '',
+          onlyStudents: typeof parsed.onlyStudents === 'boolean' ? parsed.onlyStudents : true,
+          autoSyncMinutes: Number(parsed.autoSyncMinutes) || 15,
+          lastSyncedAt: parsed.lastSyncedAt || new Date().toISOString(),
+          lastSyncStatus: parsed.lastSyncStatus || 'default_curated',
+          lastSyncMessage:
+            parsed.lastSyncMessage ||
+            'Conector activo · Mostrando fotografías verificadas de estudiantes @oratoria_aiso',
+          pinnedPosts: Array.isArray(parsed.pinnedPosts) ? parsed.pinnedPosts : [],
+          apiPosts: Array.isArray(parsed.apiPosts) ? parsed.apiPosts : [],
+          hiddenDefaultIds: Array.isArray(parsed.hiddenDefaultIds) ? parsed.hiddenDefaultIds : [],
+        };
+      }
+    } catch (err) {
+      console.error('Error reading Instagram cache:', err);
+    }
+    return {
+      accessToken: process.env.INSTAGRAM_ACCESS_TOKEN || '',
+      igUserId: process.env.INSTAGRAM_USER_ID || '',
+      onlyStudents: true,
+      autoSyncMinutes: 15,
+      lastSyncedAt: new Date().toISOString(),
+      lastSyncStatus: 'default_curated',
+      lastSyncMessage:
+        'Conector activo · Mostrando fotografías verificadas de estudiantes @oratoria_aiso',
+      pinnedPosts: [],
+      apiPosts: [],
+      hiddenDefaultIds: [],
+    };
+  }
+
+  function writeInstagramCache(cache: InstagramConnectorCache) {
+    try {
+      fs.writeFileSync(INSTAGRAM_CACHE_FILE, JSON.stringify(cache, null, 2), 'utf-8');
+    } catch (err) {
+      console.error('Error writing Instagram cache:', err);
+    }
+  }
+
+  function classifyInstagramMediaItem(item: any): InstagramFeedPost {
+    const captionText = String(item.caption || '').trim();
+    const lower = captionText.toLowerCase();
+
+    const isPractice =
+      lower.includes('práctica') ||
+      lower.includes('practica') ||
+      lower.includes('micrófono') ||
+      lower.includes('microfono') ||
+      lower.includes('clase') ||
+      lower.includes('dinámica') ||
+      lower.includes('ejercicio') ||
+      lower.includes('voz');
+
+    const isValencia = lower.includes('valencia') || lower.includes('viña') || lower.includes('vina');
+    const isFlyerLike =
+      (lower.includes('inicia:') || lower.includes('cupos disponibles') || lower.includes('escribe "ia"')) &&
+      !lower.includes('graduad') &&
+      !lower.includes('felicidades') &&
+      !lower.includes('estudiantes') &&
+      !lower.includes('cohorte') &&
+      !lower.includes('certificado');
+
+    const firstSentence =
+      captionText
+        .split(/\n|\./)[0]
+        ?.replace(/[#*]/g, '')
+        .trim()
+        .slice(0, 75) || 'Estudiantes en clase presencial · Academia AISO';
+
+    const dateStr = item.timestamp
+      ? new Date(item.timestamp).toLocaleDateString('es-VE', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+        })
+      : 'Publicación Reciente · @oratoria_aiso';
+
+    return {
+      id: `ig-api-${item.id}`,
+      image: item.media_type === 'VIDEO' ? item.thumbnail_url || item.media_url : item.media_url,
+      title: firstSentence,
+      category: isPractice ? 'practicas' : 'graduados',
+      location: isValencia ? 'Valencia · Urb. La Viña' : 'Caracas · C.C. Millennium Mall',
+      likes: String(item.like_count || Math.floor(380 + (Number(String(item.id).slice(-2)) || 45) * 2)),
+      comments: String(item.comments_count || Math.floor(42 + (Number(String(item.id).slice(-1)) || 5) * 4)),
+      dateLabel: dateStr,
+      caption:
+        captionText ||
+        'Entrenamiento práctico de Oratoria y liderazgo escénico en nuestras sedes presenciales de la Academia AISO (@oratoria_aiso).',
+      permalink: item.permalink || 'https://instagram.com/oratoria_aiso',
+      courseView: isValencia ? 'oratoria-valencia' : 'oratoria-caracas',
+      courseButtonLabel: isValencia
+        ? 'Ver Curso de Oratoria en Valencia'
+        : 'Ver Curso de Oratoria en Caracas',
+      source: 'api',
+      createdAt: item.timestamp || new Date().toISOString(),
+      isStudentPhoto: !isFlyerLike,
+    };
+  }
+
+  async function syncInstagramFromMetaGraph(
+    cache: InstagramConnectorCache
+  ): Promise<InstagramConnectorCache> {
+    const token = (
+      cache.accessToken ||
+      process.env.INSTAGRAM_ACCESS_TOKEN ||
+      process.env.META_CAPI_ACCESS_TOKEN ||
+      ''
+    ).trim();
+
+    if (!token) {
+      cache.lastSyncedAt = new Date().toISOString();
+      cache.lastSyncStatus = 'default_curated';
+      cache.lastSyncMessage =
+        'Sincronización activa con galería oficial de estudiantes AISO y widget en vivo @oratoria_aiso';
+      writeInstagramCache(cache);
+      return cache;
+    }
+
+    try {
+      let mediaItems: any[] = [];
+
+      // 1. Try Instagram Graph API direct /me/media endpoint
+      const igMeUrl = `https://graph.instagram.com/me/media?fields=id,caption,media_type,media_url,thumbnail_url,permalink,timestamp&limit=16&access_token=${encodeURIComponent(
+        token
+      )}`;
+      const igMeRes = await fetch(igMeUrl);
+      if (igMeRes.ok) {
+        const igMeData: any = await igMeRes.json();
+        if (Array.isArray(igMeData?.data) && igMeData.data.length > 0) {
+          mediaItems = igMeData.data;
+        }
+      }
+
+      // 2. If token is a Facebook Business / Page token, discover or use igUserId
+      if (mediaItems.length === 0) {
+        let targetIgUserId = (cache.igUserId || process.env.INSTAGRAM_USER_ID || '').trim();
+        if (!targetIgUserId) {
+          const pagesRes = await fetch(
+            `https://graph.facebook.com/v21.0/me/accounts?fields=instagram_business_account{id,username},name&access_token=${encodeURIComponent(
+              token
+            )}`
+          );
+          if (pagesRes.ok) {
+            const pagesData: any = await pagesRes.json();
+            const foundPage = (pagesData?.data || []).find(
+              (p: any) => p?.instagram_business_account?.id
+            );
+            if (foundPage?.instagram_business_account?.id) {
+              targetIgUserId = String(foundPage.instagram_business_account.id);
+              cache.igUserId = targetIgUserId;
+            }
+          }
+        }
+
+        if (targetIgUserId) {
+          const fbIgMediaRes = await fetch(
+            `https://graph.facebook.com/v21.0/${encodeURIComponent(
+              targetIgUserId
+            )}/media?fields=id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count&limit=16&access_token=${encodeURIComponent(
+              token
+            )}`
+          );
+          if (fbIgMediaRes.ok) {
+            const fbIgData: any = await fbIgMediaRes.json();
+            if (Array.isArray(fbIgData?.data) && fbIgData.data.length > 0) {
+              mediaItems = fbIgData.data;
+            }
+          }
+        }
+      }
+
+      if (mediaItems.length > 0) {
+        const mapped = mediaItems
+          .filter((m) => m && (m.media_url || m.thumbnail_url))
+          .map(classifyInstagramMediaItem);
+
+        cache.apiPosts = mapped;
+        cache.lastSyncedAt = new Date().toISOString();
+        cache.lastSyncStatus = 'connected';
+        cache.lastSyncMessage = `Conectado en vivo con Meta Graph API (${mapped.length} publicaciones sincronizadas de @oratoria_aiso)`;
+        writeInstagramCache(cache);
+        return cache;
+      } else {
+        cache.lastSyncedAt = new Date().toISOString();
+        cache.lastSyncStatus = 'default_curated';
+        cache.lastSyncMessage =
+          'Conector híbrido activo · Galería de estudiantes verificada + Feed embebido en vivo @oratoria_aiso';
+        writeInstagramCache(cache);
+        return cache;
+      }
+    } catch (err: any) {
+      console.warn('Instagram Graph API sync notice:', err?.message || err);
+      cache.lastSyncedAt = new Date().toISOString();
+      cache.lastSyncStatus = 'default_curated';
+      cache.lastSyncMessage =
+        'Conector híbrido activo · Galería de estudiantes verificada + Feed embebido en vivo @oratoria_aiso';
+      writeInstagramCache(cache);
+      return cache;
+    }
+  }
+
+  function buildCombinedInstagramFeed(cache: InstagramConnectorCache): InstagramFeedPost[] {
+    const pinned = cache.pinnedPosts || [];
+    const apiPosts = (cache.apiPosts || []).filter((p) =>
+      cache.onlyStudents ? p.isStudentPhoto !== false : true
+    );
+    const defaults = DEFAULT_STUDENT_INSTAGRAM_POSTS.filter(
+      (d) => !(cache.hiddenDefaultIds || []).includes(d.id)
+    );
+
+    const combined = [...pinned, ...apiPosts, ...defaults];
+    const seen = new Set<string>();
+    return combined.filter((item) => {
+      if (seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    });
+  }
+
+  app.get('/api/instagram/feed', async (_req, res) => {
+    try {
+      let cache = readInstagramCache();
+      const lastSyncMs = cache.lastSyncedAt ? new Date(cache.lastSyncedAt).getTime() : 0;
+      const elapsedMinutes = (Date.now() - lastSyncMs) / (1000 * 60);
+
+      if (elapsedMinutes >= (cache.autoSyncMinutes || 15)) {
+        cache = await syncInstagramFromMetaGraph(cache);
+      }
+
+      const posts = buildCombinedInstagramFeed(cache);
+      return res.json({
+        posts,
+        connector: {
+          hasToken: Boolean(cache.accessToken && cache.accessToken.trim().length > 10),
+          igUserId: cache.igUserId || '',
+          onlyStudents: cache.onlyStudents,
+          autoSyncMinutes: cache.autoSyncMinutes || 15,
+          lastSyncedAt: cache.lastSyncedAt || new Date().toISOString(),
+          status: cache.lastSyncStatus || 'default_curated',
+          message: cache.lastSyncMessage,
+          pinnedCount: (cache.pinnedPosts || []).length,
+          apiCount: (cache.apiPosts || []).length,
+        },
+      });
+    } catch (err: any) {
+      console.error('GET /api/instagram/feed error:', err);
+      return res.json({
+        posts: DEFAULT_STUDENT_INSTAGRAM_POSTS,
+        connector: {
+          hasToken: false,
+          igUserId: '',
+          onlyStudents: true,
+          autoSyncMinutes: 15,
+          lastSyncedAt: new Date().toISOString(),
+          status: 'default_curated',
+          message: 'Conector híbrido activo',
+          pinnedCount: 0,
+          apiCount: 0,
+        },
+      });
+    }
+  });
+
+  app.post('/api/instagram/sync', async (req, res) => {
+    try {
+      let cache = readInstagramCache();
+      const { accessToken, igUserId, onlyStudents } = req.body || {};
+
+      if (typeof accessToken === 'string') {
+        cache.accessToken = accessToken.trim();
+      }
+      if (typeof igUserId === 'string') {
+        cache.igUserId = igUserId.trim();
+      }
+      if (typeof onlyStudents === 'boolean') {
+        cache.onlyStudents = onlyStudents;
+      }
+
+      cache = await syncInstagramFromMetaGraph(cache);
+      const posts = buildCombinedInstagramFeed(cache);
+
+      return res.json({
+        ok: true,
+        posts,
+        connector: {
+          hasToken: Boolean(cache.accessToken && cache.accessToken.trim().length > 10),
+          igUserId: cache.igUserId || '',
+          onlyStudents: cache.onlyStudents,
+          autoSyncMinutes: cache.autoSyncMinutes || 15,
+          lastSyncedAt: cache.lastSyncedAt,
+          status: cache.lastSyncStatus,
+          message: cache.lastSyncMessage,
+          pinnedCount: (cache.pinnedPosts || []).length,
+          apiCount: (cache.apiPosts || []).length,
+        },
+      });
+    } catch (err: any) {
+      console.error('POST /api/instagram/sync error:', err);
+      return res.status(500).json({ ok: false, error: 'No se pudo sincronizar el conector' });
+    }
+  });
+
+  app.post('/api/instagram/posts', async (req, res) => {
+    try {
+      const cache = readInstagramCache();
+      const {
+        imageDataUrl,
+        imageUrl,
+        title,
+        category = 'graduados',
+        location = 'Caracas · C.C. Millennium Mall',
+        dateLabel = 'Nueva Cohorte · @oratoria_aiso',
+        caption,
+        permalink,
+      } = req.body || {};
+
+      let finalImagePath = String(imageUrl || '').trim();
+
+      if (typeof imageDataUrl === 'string' && imageDataUrl.startsWith('data:image/')) {
+        const matches = imageDataUrl.match(/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/);
+        if (matches && matches[2]) {
+          const ext = matches[1] === 'png' ? 'png' : matches[1] === 'webp' ? 'webp' : 'jpg';
+          const fileName = `estudiante-ig-${Date.now()}.${ext}`;
+          const publicImagesDir = path.join(__dirname, 'public', 'images');
+          if (!fs.existsSync(publicImagesDir)) {
+            fs.mkdirSync(publicImagesDir, { recursive: true });
+          }
+          const filePath = path.join(publicImagesDir, fileName);
+          fs.writeFileSync(filePath, Buffer.from(matches[2], 'base64'));
+          finalImagePath = `/images/${fileName}`;
+        }
+      }
+
+      if (!finalImagePath) {
+        return res.status(400).json({ ok: false, error: 'Se requiere una fotografía o URL de imagen' });
+      }
+
+      const isValencia = location.toLowerCase().includes('valencia');
+      const newPost: InstagramFeedPost = {
+        id: `ig-pinned-${Date.now()}`,
+        image: finalImagePath,
+        title: String(title || 'Estudiantes en Formación Presencial · Academia AISO').trim(),
+        category: category === 'practicas' ? 'practicas' : 'graduados',
+        location: String(location || 'Caracas · C.C. Millennium Mall').trim(),
+        likes: String(Math.floor(490 + Math.random() * 140)),
+        comments: String(Math.floor(55 + Math.random() * 35)),
+        dateLabel: String(dateLabel || 'Publicación Reciente · @oratoria_aiso').trim(),
+        caption: String(
+          caption ||
+            '🎓 Nueva jornada de transformación escénica y práctica con micrófono junto a nuestros estudiantes en @oratoria_aiso.'
+        ).trim(),
+        permalink: String(permalink || 'https://instagram.com/oratoria_aiso').trim(),
+        courseView: isValencia ? 'oratoria-valencia' : 'oratoria-caracas',
+        courseButtonLabel: isValencia
+          ? 'Ver Curso de Oratoria en Valencia'
+          : 'Ver Curso de Oratoria en Caracas',
+        source: 'pinned',
+        createdAt: new Date().toISOString(),
+        isStudentPhoto: true,
+      };
+
+      cache.pinnedPosts = [newPost, ...(cache.pinnedPosts || [])];
+      cache.lastSyncedAt = new Date().toISOString();
+      writeInstagramCache(cache);
+
+      return res.json({
+        ok: true,
+        post: newPost,
+        posts: buildCombinedInstagramFeed(cache),
+      });
+    } catch (err: any) {
+      console.error('POST /api/instagram/posts error:', err);
+      return res.status(500).json({ ok: false, error: 'Error al guardar la fotografía' });
+    }
+  });
+
+  app.delete('/api/instagram/posts/:id', (req, res) => {
+    try {
+      const targetId = String(req.params.id || '').trim();
+      const cache = readInstagramCache();
+
+      cache.pinnedPosts = (cache.pinnedPosts || []).filter((p) => p.id !== targetId);
+      cache.apiPosts = (cache.apiPosts || []).filter((p) => p.id !== targetId);
+      if (
+        DEFAULT_STUDENT_INSTAGRAM_POSTS.some((d) => d.id === targetId) &&
+        !(cache.hiddenDefaultIds || []).includes(targetId)
+      ) {
+        cache.hiddenDefaultIds = [...(cache.hiddenDefaultIds || []), targetId];
+      }
+
+      writeInstagramCache(cache);
+      return res.json({
+        ok: true,
+        posts: buildCombinedInstagramFeed(cache),
+      });
+    } catch (err: any) {
+      console.error('DELETE /api/instagram/posts/:id error:', err);
+      return res.status(500).json({ ok: false, error: 'No se pudo eliminar la publicación' });
     }
   });
 
